@@ -1,4 +1,3 @@
-
 import { useCategories, useProducts, useWishlist } from "../data/hooks";
 
 import "../App.css";
@@ -85,18 +84,18 @@ function Home({ addToCart }) {
 
             <div className="hero-stats">
               <div>
-                <strong>10K+</strong>
-                <small>Happy Customers</small>
+                <strong>{products.length}</strong>
+                <small>Products</small>
               </div>
 
               <div>
-                <strong>500+</strong>
-                <small>Premium Products</small>
+                <strong>{categories.length}</strong>
+                <small>Categories</small>
               </div>
 
               <div>
-                <strong>4.9/5</strong>
-                <small>Customer Rating</small>
+                <strong>Rs. 5,000+</strong>
+                <small>Free Delivery</small>
               </div>
             </div>
           </motion.div>
