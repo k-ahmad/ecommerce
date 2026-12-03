@@ -1,4 +1,3 @@
-
 import { Link, useNavigate } from "react-router-dom";
 import { useState } from "react";
 import {
@@ -8,6 +7,8 @@ import {
   ArrowRight,
   Sparkles,
   ShieldCheck,
+  Eye,
+  EyeOff,
 } from "lucide-react";
 import { login as loginRequest } from "../data/authStore";
 
@@ -16,6 +17,7 @@ export default function Login() {
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
 
   const [submitting, setSubmitting] = useState(false);
 
@@ -27,7 +29,7 @@ export default function Login() {
     try {
       // Admin aur customer dono ka login server check karta hai
       const user = await loginRequest(email, password);
-      navigate(user.role === "admin" ? "/admin" : "/account");
+      navigate(user.role === "admin" ? "/admin" : "/");
     } catch (error) {
       alert(error.message);
     } finally {
@@ -136,12 +138,22 @@ export default function Login() {
 
                 <input
                   id="login-password"
-                  type="password"
+                  type={showPassword ? "text" : "password"}
                   placeholder="Enter your password"
                   required
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                 />
+
+                <button
+                  type="button"
+                  className="password-toggle"
+                  onClick={() => setShowPassword((v) => !v)}
+                  aria-label={showPassword ? "Hide password" : "Show password"}
+                  title={showPassword ? "Hide password" : "Show password"}
+                >
+                  {showPassword ? <EyeOff size={19} /> : <Eye size={19} />}
+                </button>
               </div>
             </div>
 

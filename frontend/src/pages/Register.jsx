@@ -1,4 +1,3 @@
-
 import { Link, useNavigate } from "react-router-dom";
 import { useState } from "react";
 import {
@@ -10,6 +9,8 @@ import {
   ArrowRight,
   Sparkles,
   ShieldCheck,
+  Eye,
+  EyeOff,
 } from "lucide-react";
 import { register as registerRequest } from "../data/authStore";
 
@@ -24,6 +25,7 @@ export default function Register() {
   });
 
   const [submitting, setSubmitting] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
 
   async function register(e) {
     e.preventDefault();
@@ -38,7 +40,7 @@ export default function Register() {
         password: form.password,
       });
       alert("Account created successfully!");
-      navigate("/account");
+      navigate("/");
     } catch (error) {
       alert(error.message);
     } finally {
@@ -202,7 +204,7 @@ export default function Register() {
 
                 <input
                   id="register-password"
-                  type="password"
+                  type={showPassword ? "text" : "password"}
                   placeholder="Create password"
                   minLength="8"
                   required
@@ -211,6 +213,16 @@ export default function Register() {
                     setForm({ ...form, password: e.target.value })
                   }
                 />
+
+                <button
+                  type="button"
+                  className="password-toggle"
+                  onClick={() => setShowPassword((v) => !v)}
+                  aria-label={showPassword ? "Hide password" : "Show password"}
+                  title={showPassword ? "Hide password" : "Show password"}
+                >
+                  {showPassword ? <EyeOff size={19} /> : <Eye size={19} />}
+                </button>
               </div>
 
               <small className="register-password-hint">

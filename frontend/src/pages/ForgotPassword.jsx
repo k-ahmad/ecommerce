@@ -1,5 +1,6 @@
 import { Link, useNavigate } from "react-router-dom";
 import { useState } from "react";
+import { Eye, EyeOff } from "lucide-react";
 import { forgotPassword, resetPassword } from "../data/authStore";
 
 // Step 1: email do -> server 6 digit code email karta hai
@@ -12,6 +13,8 @@ export default function ForgotPassword() {
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
 
+  const [showNew, setShowNew] = useState(false);
+  const [showConfirm, setShowConfirm] = useState(false);
   const [step, setStep] = useState(1);
   const [message, setMessage] = useState("");
   const [info, setInfo] = useState("");
@@ -119,25 +122,45 @@ export default function ForgotPassword() {
 
             <label>New Password</label>
 
-            <input
-              type="password"
-              placeholder="At least 8 characters, letters and numbers"
-              minLength="8"
-              required
-              value={newPassword}
-              onChange={(e) => setNewPassword(e.target.value)}
-            />
+            <div className="password-field">
+              <input
+                type={showNew ? "text" : "password"}
+                placeholder="At least 8 characters, letters and numbers"
+                minLength="8"
+                required
+                value={newPassword}
+                onChange={(e) => setNewPassword(e.target.value)}
+              />
+              <button
+                type="button"
+                className="password-toggle"
+                onClick={() => setShowNew((v) => !v)}
+                aria-label={showNew ? "Hide password" : "Show password"}
+              >
+                {showNew ? <EyeOff size={19} /> : <Eye size={19} />}
+              </button>
+            </div>
 
             <label>Confirm New Password</label>
 
-            <input
-              type="password"
-              placeholder="Confirm new password"
-              minLength="8"
-              required
-              value={confirmPassword}
-              onChange={(e) => setConfirmPassword(e.target.value)}
-            />
+            <div className="password-field">
+              <input
+                type={showConfirm ? "text" : "password"}
+                placeholder="Confirm new password"
+                minLength="8"
+                required
+                value={confirmPassword}
+                onChange={(e) => setConfirmPassword(e.target.value)}
+              />
+              <button
+                type="button"
+                className="password-toggle"
+                onClick={() => setShowConfirm((v) => !v)}
+                aria-label={showConfirm ? "Hide password" : "Show password"}
+              >
+                {showConfirm ? <EyeOff size={19} /> : <Eye size={19} />}
+              </button>
+            </div>
 
             {errorText}
 
