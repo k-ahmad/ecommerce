@@ -1,4 +1,3 @@
-
 import { useState } from "react";
 import {
   Mail,
@@ -113,8 +112,8 @@ export default function Contact() {
           </div>
           <h3>Email Us</h3>
           <p>Send us your questions anytime.</p>
-          <a href="mailto:support@novastore.com">
-            support@novastore.com
+          <a href="mailto:kashiinformation@gmail.com">
+            kashiinformation@gmail.com
           </a>
         </div>
 
