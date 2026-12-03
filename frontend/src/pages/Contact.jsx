@@ -142,8 +142,8 @@ export default function Contact() {
             <Clock />
           </div>
           <h3>Working Hours</h3>
-          <p>Monday to Saturday</p>
-          <span>9:00 AM - 6:00 PM</span>
+          <p>Every day, all week</p>
+          <span>Open 24/7</span>
         </div>
       </section>
 

@@ -145,7 +145,7 @@ function Home({ addToCart }) {
             <Headphones />
             <div>
               <strong>Customer Support</strong>
-              <small>Monday to Saturday, 9 AM - 6 PM</small>
+              <small>Available 24/7</small>
             </div>
           </div>
         </div>
