@@ -1,4 +1,3 @@
-
 import { useParams, Link, useNavigate } from "react-router-dom";
 import { useEffect, useState } from "react";
 
@@ -79,7 +78,7 @@ export default function ProductDetails({ addToCart }) {
             0
           ) / reviews.length
         ).toFixed(1)
-      : Number(product.rating) || 0;
+      : 0;
 
   const isWishlisted = wishlist.some(
     (item) => String(item) === String(product.id)
@@ -151,7 +150,7 @@ export default function ProductDetails({ addToCart }) {
               alt={product.name}
             />
 
-            {product.badge && (
+            {["NEW", "SALE", "PREMIUM"].includes(product.badge) && (
               <span className="pd-image-badge">
                 {product.badge}
               </span>
@@ -232,11 +231,14 @@ export default function ProductDetails({ addToCart }) {
               ))}
             </div>
 
-            <strong>{averageRating}</strong>
-
-            <span>
-              ({reviews.length} Reviews)
-            </span>
+            {reviews.length > 0 ? (
+              <>
+                <strong>{averageRating}</strong>
+                <span>({reviews.length} Reviews)</span>
+              </>
+            ) : (
+              <span>No reviews yet</span>
+            )}
           </div>
 
           {/* PRICE */}

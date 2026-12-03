@@ -1,4 +1,3 @@
-
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { ShoppingBag, Star, Heart, ImageOff } from "lucide-react";
@@ -29,9 +28,9 @@ export default function ProductCard({
             </div>
           )}
 
-          <span className="product-badge">
-            {product.badge || "FEATURED"}
-          </span>
+          {["NEW", "SALE", "PREMIUM"].includes(product.badge) && (
+            <span className="product-badge">{product.badge}</span>
+          )}
         </Link>
 
         <button
@@ -69,8 +68,14 @@ export default function ProductCard({
         </h3>
 
         <div className="rating">
-          <Star size={15} fill="currentColor" />
-          <span>{product.rating || "4.8"}</span>
+          {Number(product.reviewCount) > 0 ? (
+            <>
+              <Star size={15} fill="currentColor" />
+              <span>{product.rating}</span>
+            </>
+          ) : (
+            <span>No reviews yet</span>
+          )}
         </div>
 
         <div className="product-bottom">

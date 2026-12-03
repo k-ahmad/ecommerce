@@ -128,24 +128,24 @@ function Home({ addToCart }) {
           <div className="feature-item">
             <Truck />
             <div>
-              <strong>Free Shipping</strong>
-              <small>On selected orders</small>
+              <strong>Free Delivery</strong>
+              <small>On orders above Rs. 5,000</small>
             </div>
           </div>
 
           <div className="feature-item">
             <ShieldCheck />
             <div>
-              <strong>Secure Payments</strong>
-              <small>Safe shopping experience</small>
+              <strong>Cash on Delivery</strong>
+              <small>Pay when your order arrives</small>
             </div>
           </div>
 
           <div className="feature-item">
             <Headphones />
             <div>
-              <strong>24/7 Support</strong>
-              <small>Here when you need us</small>
+              <strong>Customer Support</strong>
+              <small>Monday to Saturday, 9 AM - 6 PM</small>
             </div>
           </div>
         </div>
@@ -253,7 +253,7 @@ function Home({ addToCart }) {
                       <img src={product.image} alt={product.name} />
                     </Link>
 
-                    {product.badge && (
+                    {["NEW", "SALE", "PREMIUM"].includes(product.badge) && (
                       <span className="product-badge">
                         {product.badge}
                       </span>
@@ -299,8 +299,14 @@ function Home({ addToCart }) {
                     </h3>
 
                     <div className="rating">
-                      <Star size={15} fill="currentColor" />
-                      <span>{product.rating || 0}</span>
+                      {Number(product.reviewCount) > 0 ? (
+                        <>
+                          <Star size={15} fill="currentColor" />
+                          <span>{product.rating}</span>
+                        </>
+                      ) : (
+                        <span>No reviews yet</span>
+                      )}
                     </div>
 
                     <div className="product-bottom">

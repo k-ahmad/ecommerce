@@ -45,7 +45,7 @@ def seed(db, admin_email=None, admin_password=None):
             "badge": p.get("badge", ""),
             "image": p.get("image", ""),
             "description": p.get("description", ""),
-            "rating": p.get("rating", 0),
+            "rating": 0,  # asli rating sirf customer reviews se banti hai
             "reviewCount": 0,
             "created_at": now(),
             "updated_at": now(),

@@ -124,8 +124,8 @@ export default function Contact() {
           </div>
           <h3>Call Us</h3>
           <p>Talk to our support team.</p>
-          <a href="tel:+923001234567">
-            +92 300 1234567
+          <a href="tel:+923322083983">
+            +92 332 2083983
           </a>
         </div>
 
