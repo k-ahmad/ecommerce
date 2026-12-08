@@ -19,6 +19,55 @@ import {
   Users,
 } from "lucide-react";
 
+// Category card: us category ke asli product ki tasveer background mein
+function CategoryCard({ category, count, image, index, onSelect }) {
+  const [imageFailed, setImageFailed] = useState(false);
+  const showImage = image && !imageFailed;
+
+  return (
+    <motion.a
+      href="#products"
+      className="category-card"
+      onClick={onSelect}
+      initial={{ opacity: 0, y: 25 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true }}
+      transition={{ delay: index * 0.08 }}
+    >
+      {showImage ? (
+        <img
+          className="category-bg"
+          src={image}
+          alt=""
+          loading="lazy"
+          onError={() => setImageFailed(true)}
+        />
+      ) : (
+        <span className="category-bg-fallback" aria-hidden="true">
+          {category.icon || "📦"}
+        </span>
+      )}
+
+      <span className="category-shade" aria-hidden="true" />
+
+      <span className="category-count">
+        {count} {count === 1 ? "Product" : "Products"}
+      </span>
+
+      <span className="category-info">
+        <span className="category-text">
+          <h3>{category.name}</h3>
+          <small>Shop now</small>
+        </span>
+
+        <span className="category-arrow">
+          <ArrowRight size={18} />
+        </span>
+      </span>
+    </motion.a>
+  );
+}
+
 function Home({ addToCart }) {
   const [search, setSearch] = useState("");
   const { products, loading, error } = useProducts();
@@ -173,28 +222,23 @@ function Home({ addToCart }) {
           </div>
 
           <div className="category-grid">
-            {categories.map((category, index) => (
-              <motion.a
-                href="#products"
-                className="category-card"
-                key={category.id}
-                onClick={() => setSelectedCategory(category.name)}
-                initial={{ opacity: 0, y: 25 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ delay: index * 0.1 }}
-              >
-                <span className="category-icon">
-                  {category.icon || "📦"}
-                </span>
+            {categories.map((category, index) => {
+              const inCategory = products.filter(
+                (product) => product.category === category.name,
+              );
+              const cover = inCategory.find((product) => product.image);
 
-                <h3>{category.name}</h3>
-
-                <span className="category-arrow">
-                  <ArrowRight size={18} />
-                </span>
-              </motion.a>
-            ))}
+              return (
+                <CategoryCard
+                  key={category.id}
+                  category={category}
+                  count={inCategory.length}
+                  image={cover?.image}
+                  index={index}
+                  onSelect={() => setSelectedCategory(category.name)}
+                />
+              );
+            })}
           </div>
         </div>
       </section>
