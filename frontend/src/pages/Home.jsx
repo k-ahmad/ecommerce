@@ -8,6 +8,7 @@ import { Link } from "react-router-dom";
 import {
   ShoppingBag,
   ArrowRight,
+  ArrowUpRight,
   Heart,
   Star,
   Truck,
@@ -50,19 +51,19 @@ function CategoryCard({ category, count, image, index, onSelect }) {
 
       <span className="category-shade" aria-hidden="true" />
 
-      <span className="category-count">
-        {count} {count === 1 ? "Product" : "Products"}
+      <span className="category-number" aria-hidden="true">
+        {String(index + 1).padStart(2, "0")}
+      </span>
+
+      <span className="category-arrow">
+        <ArrowUpRight size={20} />
       </span>
 
       <span className="category-info">
-        <span className="category-text">
-          <h3>{category.name}</h3>
-          <small>Shop now</small>
-        </span>
-
-        <span className="category-arrow">
-          <ArrowRight size={18} />
-        </span>
+        <h3>{category.name}</h3>
+        <small>
+          {count} {count === 1 ? "product" : "products"} <i>•</i> Shop now
+        </small>
       </span>
     </motion.a>
   );
@@ -221,7 +222,11 @@ function Home({ addToCart }) {
             </a>
           </div>
 
-          <div className="category-grid">
+          <div
+            className={`category-grid${
+              categories.length === 4 ? " category-grid-bento" : ""
+            }`}
+          >
             {categories.map((category, index) => {
               const inCategory = products.filter(
                 (product) => product.category === category.name,
