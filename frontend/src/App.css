@@ -4907,15 +4907,76 @@ select:-webkit-autofill {
   outline: none;
 }
 
-.password-toggle-text {
-  display: inline-flex;
+/* Forgot password: input ke andar eye icon */
+.password-field {
+  position: relative;
+}
+
+.password-field input {
+  width: 100%;
+  padding-right: 52px;
+  box-sizing: border-box;
+}
+
+.password-field .password-toggle {
+  position: absolute;
+  right: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+/* "Added to cart" message */
+.cart-toast {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  transform: translateX(-50%);
+  z-index: 3000;
+  display: flex;
   align-items: center;
-  gap: 6px;
-  margin: 6px 0 4px;
-  padding: 0;
-  border: none;
-  background: transparent;
+  gap: 18px;
+  max-width: calc(100vw - 32px);
+  padding: 12px 14px 12px 18px;
+  border: 1px solid #a3e635;
+  border-radius: 12px;
+  background: #19191f;
+  color: #ffffff;
+  box-shadow: 0 12px 35px rgba(0, 0, 0, 0.45);
+  animation: cartToastIn 0.25s ease-out;
+}
+
+.cart-toast-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.cart-toast-text strong {
   color: #a3e635;
+  font-size: 14px;
+}
+
+.cart-toast-text small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 220px;
+  color: #b4b4bd;
   font-size: 12px;
-  cursor: pointer;
+}
+
+.cart-toast-link {
+  flex-shrink: 0;
+  padding: 8px 14px;
+  border-radius: 8px;
+  background: #a3e635;
+  color: #111;
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+@keyframes cartToastIn {
+  from { opacity: 0; transform: translate(-50%, 12px); }
+  to { opacity: 1; transform: translate(-50%, 0); }
 }

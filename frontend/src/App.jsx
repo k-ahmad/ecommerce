@@ -1,6 +1,6 @@
 import ForgotPassword from "./pages/ForgotPassword";
-import { useState, useEffect } from "react";
-import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import { useState, useEffect, useRef } from "react";
+import { BrowserRouter, Routes, Route, Navigate, Link } from "react-router-dom";
 
 import Navbar from "./components/Navbar";
 import Footer from "./components/Footer";
@@ -96,6 +96,18 @@ function Store() {
       .catch(() => {});
   }, []);
 
+  // "ADDED TO CART" MESSAGE
+  const [toast, setToast] = useState(null);
+  const toastTimer = useRef(null);
+
+  function showToast(name) {
+    clearTimeout(toastTimer.current);
+    setToast({ name, key: Date.now() });
+    toastTimer.current = setTimeout(() => setToast(null), 3000);
+  }
+
+  useEffect(() => () => clearTimeout(toastTimer.current), []);
+
   // ADD PRODUCT TO CART
   function addToCart(product) {
     const existing = cart.find(
@@ -142,6 +154,8 @@ function Store() {
         },
       ]);
     }
+
+    showToast(product.name);
   }
 
   // UPDATE PRODUCT QUANTITY
@@ -302,6 +316,18 @@ function Store() {
       </Routes>
 
       <Footer />
+
+      {toast && (
+        <div className="cart-toast" role="status" key={toast.key}>
+          <span className="cart-toast-text">
+            <strong>Added to cart</strong>
+            <small>{toast.name}</small>
+          </span>
+          <Link to="/cart" className="cart-toast-link" onClick={() => setToast(null)}>
+            View Cart
+          </Link>
+        </div>
+      )}
     </>
   );
 }
