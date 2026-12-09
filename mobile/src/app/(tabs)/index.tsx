@@ -1,0 +1,161 @@
+import React, { useCallback, useState } from 'react';
+import { FlatList, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useRouter } from 'expo-router';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { Ionicons } from '@expo/vector-icons';
+import { api } from '@/lib/api';
+import type { Category, Product } from '@/lib/types';
+import { useFetch } from '@/lib/useFetch';
+import { ProductCard } from '@/components/ProductCard';
+import { Button, ErrorBox, Loading, SectionTitle } from '@/components/ui';
+import { colors, FREE_DELIVERY_ABOVE, radius } from '@/constants/theme';
+
+export default function Home() {
+  const router = useRouter();
+  const [active, setActive] = useState('All');
+  const [refreshing, setRefreshing] = useState(false);
+
+  const { data, loading, error, retry, reload } = useFetch(async () => {
+    const [p, c] = await Promise.all([
+      api<Product[]>('/products', { params: { limit: 500 } }),
+      api<Category[]>('/categories'),
+    ]);
+    return { products: p.data, categories: c.data };
+  });
+
+  const onRefresh = useCallback(async () => {
+    setRefreshing(true);
+    await reload();
+    setRefreshing(false);
+  }, [reload]);
+
+  if (loading && !data) return <Loading />;
+  if (error && !data) return <ErrorBox message={error} onRetry={retry} />;
+
+  const products = data?.products ?? [];
+  const categories = data?.categories ?? [];
+  const featured = (active === 'All' ? products : products.filter((p) => p.category === active)).slice(0, 8);
+
+  const Header = (
+    <View>
+      <View style={styles.topBar}>
+        <Text style={styles.brand}>
+          NOVA<Text style={{ color: colors.primary }}>STORE.</Text>
+        </Text>
+        <Pressable onPress={() => router.push('/contact')} hitSlop={10}>
+          <Ionicons name="chatbubble-ellipses-outline" size={24} color="#fff" />
+        </Pressable>
+      </View>
+
+      <View style={styles.hero}>
+        <Text style={styles.eyebrow}>NEW COLLECTION</Text>
+        <Text style={styles.heroTitle}>
+          Shop Smart.{'\n'}Live <Text style={{ color: colors.primary }}>Better.</Text>
+        </Text>
+        <Text style={styles.heroText}>
+          Discover quality products delivered to your door with Cash on Delivery.
+        </Text>
+        <Button title="Shop Collection" icon="arrow-forward" onPress={() => router.push('/shop')} style={{ alignSelf: 'flex-start', marginTop: 16 }} />
+
+        <View style={styles.stats}>
+          <View style={styles.stat}>
+            <Text style={styles.statNum}>{products.length}</Text>
+            <Text style={styles.statLabel}>Products</Text>
+          </View>
+          <View style={styles.stat}>
+            <Text style={styles.statNum}>{categories.length}</Text>
+            <Text style={styles.statLabel}>Categories</Text>
+          </View>
+          <View style={styles.stat}>
+            <Text style={styles.statNum}>Rs. {FREE_DELIVERY_ABOVE.toLocaleString('en-PK')}+</Text>
+            <Text style={styles.statLabel}>Free Delivery</Text>
+          </View>
+        </View>
+      </View>
+
+      <View style={styles.features}>
+        {[
+          { i: 'bicycle-outline', t: 'Free Delivery', s: `Above Rs. ${FREE_DELIVERY_ABOVE.toLocaleString('en-PK')}` },
+          { i: 'cash-outline', t: 'Cash on Delivery', s: 'Pay when it arrives' },
+          { i: 'headset-outline', t: 'Support 24/7', s: 'Call or message us' },
+        ].map((f) => (
+          <View key={f.t} style={styles.feature}>
+            <Ionicons name={f.i as any} size={22} color={colors.primary} />
+            <Text style={styles.featureTitle}>{f.t}</Text>
+            <Text style={styles.featureSub}>{f.s}</Text>
+          </View>
+        ))}
+      </View>
+
+      <View style={{ paddingHorizontal: 16, marginTop: 8 }}>
+        <SectionTitle eyebrow="EXPLORE OUR STORE" title="Shop by Category" />
+      </View>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.cats}>
+        {[{ id: 'all', name: 'All', icon: '🛍️' } as Category, ...categories].map((c) => {
+          const on = active === c.name;
+          return (
+            <Pressable key={c.id} onPress={() => setActive(c.name)} style={[styles.cat, on && styles.catOn]}>
+              <Text style={styles.catIcon}>{c.icon || '📦'}</Text>
+              <Text style={[styles.catName, on && { color: colors.primaryText }]}>{c.name}</Text>
+            </Pressable>
+          );
+        })}
+      </ScrollView>
+
+      <View style={{ paddingHorizontal: 16, marginTop: 20 }}>
+        <SectionTitle
+          eyebrow="TOP PICKS"
+          title="Featured Products"
+          right={
+            <Pressable onPress={() => router.push('/shop')}>
+              <Text style={{ color: colors.primary, fontWeight: '700' }}>View all</Text>
+            </Pressable>
+          }
+        />
+      </View>
+    </View>
+  );
+
+  return (
+    <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: colors.bg }}>
+      <FlatList
+        data={featured}
+        keyExtractor={(p) => p.id}
+        numColumns={2}
+        ListHeaderComponent={Header}
+        columnWrapperStyle={{ gap: 12, paddingHorizontal: 16 }}
+        contentContainerStyle={{ gap: 12, paddingBottom: 30 }}
+        renderItem={({ item }) => (
+          <View style={{ flex: 1 }}>
+            <ProductCard product={item} />
+          </View>
+        )}
+        ListEmptyComponent={<Text style={styles.none}>Is category mein abhi koi product nahi.</Text>}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.primary} />}
+      />
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  topBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingVertical: 12 },
+  brand: { color: '#fff', fontSize: 24, fontWeight: '900' },
+  hero: { marginHorizontal: 16, padding: 20, borderRadius: radius.lg, backgroundColor: colors.surface, borderColor: colors.border, borderWidth: 1 },
+  eyebrow: { color: colors.primary, fontSize: 11, fontWeight: '800', letterSpacing: 2 },
+  heroTitle: { color: '#fff', fontSize: 34, fontWeight: '900', marginTop: 8, lineHeight: 40 },
+  heroText: { color: colors.muted, fontSize: 14, marginTop: 10, lineHeight: 20 },
+  stats: { flexDirection: 'row', gap: 10, marginTop: 20 },
+  stat: { flex: 1, backgroundColor: colors.surface2, borderRadius: radius.md, padding: 12 },
+  statNum: { color: '#fff', fontSize: 16, fontWeight: '800' },
+  statLabel: { color: colors.muted, fontSize: 11, marginTop: 2 },
+  features: { flexDirection: 'row', gap: 10, paddingHorizontal: 16, marginTop: 14 },
+  feature: { flex: 1, backgroundColor: colors.surface, borderColor: colors.border, borderWidth: 1, borderRadius: radius.md, padding: 12, gap: 4 },
+  featureTitle: { color: '#fff', fontSize: 12, fontWeight: '700', marginTop: 4 },
+  featureSub: { color: colors.muted, fontSize: 11 },
+  cats: { gap: 10, paddingHorizontal: 16 },
+  cat: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: colors.surface, borderColor: colors.border, borderWidth: 1, borderRadius: radius.pill, paddingHorizontal: 16, height: 44 },
+  catOn: { backgroundColor: colors.primary, borderColor: colors.primary },
+  catIcon: { fontSize: 18 },
+  catName: { color: '#fff', fontWeight: '700', fontSize: 14 },
+  none: { color: colors.muted, textAlign: 'center', padding: 30 },
+});

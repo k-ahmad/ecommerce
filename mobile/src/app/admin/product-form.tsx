@@ -1,0 +1,116 @@
+import React, { useEffect, useState } from 'react';
+import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
+import { api } from '@/lib/api';
+import type { Category, Product } from '@/lib/types';
+import { Button, Field, Loading } from '@/components/ui';
+import { colors, radius } from '@/constants/theme';
+
+const BADGES = ['', 'NEW', 'SALE', 'PREMIUM'];
+
+export default function ProductForm() {
+  const { id } = useLocalSearchParams<{ id?: string }>();
+  const router = useRouter();
+  const [categories, setCategories] = useState<Category[]>([]);
+  const [ready, setReady] = useState(!id);
+  const [saving, setSaving] = useState(false);
+  const [f, setF] = useState({
+    name: '', category: '', price: '', oldPrice: '', stock: '', image: '', badge: '', description: '',
+  });
+  const set = (k: keyof typeof f) => (v: string) => setF((cur) => ({ ...cur, [k]: v }));
+
+  useEffect(() => {
+    api<Category[]>('/categories').then((r) => {
+      setCategories(r.data);
+      if (!id) setF((cur) => ({ ...cur, category: cur.category || r.data[0]?.name || '' }));
+    }).catch(() => {});
+
+    if (id) {
+      api<Product>(`/products/${id}`)
+        .then(({ data: p }) =>
+          setF({
+            name: p.name, category: p.category, price: String(p.price),
+            oldPrice: p.oldPrice ? String(p.oldPrice) : '', stock: String(p.stock),
+            image: p.image || '', badge: p.badge || '', description: p.description || '',
+          }),
+        )
+        .catch((e) => Alert.alert('Product load nahi hua', e.message))
+        .finally(() => setReady(true));
+    }
+  }, [id]);
+
+  async function save() {
+    if (!f.name.trim() || !f.category || !f.price.trim() || f.stock.trim() === '') {
+      return Alert.alert('Zaroori details', 'Naam, category, price aur stock likhein.');
+    }
+    setSaving(true);
+    try {
+      const body = {
+        name: f.name.trim(),
+        category: f.category,
+        price: Number(f.price),
+        oldPrice: f.oldPrice.trim() ? Number(f.oldPrice) : null,
+        stock: Number(f.stock),
+        image: f.image.trim(),
+        badge: f.badge,
+        description: f.description.trim(),
+      };
+      if (id) await api(`/products/${id}`, { method: 'PUT', body });
+      else await api('/products', { method: 'POST', body });
+      router.back();
+    } catch (e: any) {
+      Alert.alert('Save nahi hua', e.message);
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  if (!ready) return <Loading />;
+
+  return (
+    <>
+      <Stack.Screen options={{ title: id ? 'Edit Product' : 'New Product' }} />
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 50 }} keyboardShouldPersistTaps="handled">
+          <Field label="Product Name" value={f.name} onChangeText={set('name')} autoCapitalize="words" />
+
+          <Text style={styles.label}>Category</Text>
+          <View style={styles.chips}>
+            {categories.map((c) => (
+              <Pressable key={c.id} onPress={() => set('category')(c.name)} style={[styles.chip, f.category === c.name && styles.chipOn]}>
+                <Text style={[styles.chipText, f.category === c.name && { color: colors.primaryText }]}>{c.name}</Text>
+              </Pressable>
+            ))}
+          </View>
+
+          <View style={{ flexDirection: 'row', gap: 12 }}>
+            <View style={{ flex: 1 }}><Field label="Price (Rs.)" value={f.price} onChangeText={set('price')} keyboardType="numeric" /></View>
+            <View style={{ flex: 1 }}><Field label="Old Price (optional)" value={f.oldPrice} onChangeText={set('oldPrice')} keyboardType="numeric" /></View>
+          </View>
+          <Field label="Stock" value={f.stock} onChangeText={set('stock')} keyboardType="number-pad" />
+          <Field label="Image URL (https://...)" value={f.image} onChangeText={set('image')} keyboardType="url" />
+
+          <Text style={styles.label}>Badge</Text>
+          <View style={[styles.chips, { marginBottom: 14 }]}>
+            {BADGES.map((b) => (
+              <Pressable key={b || 'none'} onPress={() => set('badge')(b)} style={[styles.chip, f.badge === b && styles.chipOn]}>
+                <Text style={[styles.chipText, f.badge === b && { color: colors.primaryText }]}>{b || 'None'}</Text>
+              </Pressable>
+            ))}
+          </View>
+
+          <Field label="Description" value={f.description} onChangeText={set('description')} multiline autoCapitalize="sentences" />
+          <Button title={id ? 'Save Changes' : 'Add Product'} onPress={save} loading={saving} />
+        </ScrollView>
+      </KeyboardAvoidingView>
+    </>
+  );
+}
+
+const styles = StyleSheet.create({
+  label: { color: colors.muted, fontSize: 13, marginBottom: 7 },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 14 },
+  chip: { backgroundColor: colors.surface, borderColor: colors.border, borderWidth: 1, borderRadius: radius.pill, paddingHorizontal: 14, height: 38, justifyContent: 'center' },
+  chipOn: { backgroundColor: colors.primary, borderColor: colors.primary },
+  chipText: { color: '#fff', fontWeight: '700', fontSize: 13 },
+});

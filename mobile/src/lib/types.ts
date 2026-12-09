@@ -1,0 +1,54 @@
+export type Product = {
+  id: string;
+  name: string;
+  price: number;
+  oldPrice?: number | null;
+  stock: number;
+  category: string;
+  image?: string;
+  description?: string;
+  badge?: string;
+  rating?: number;
+  reviewCount?: number;
+};
+
+export type Category = {
+  id: string;
+  name: string;
+  icon?: string;
+  productCount?: number;
+};
+
+export type CartItem = Product & { quantity: number; selected: boolean };
+
+export type OrderItem = {
+  productId: string;
+  name: string;
+  image?: string;
+  category?: string;
+  price: number;
+  quantity: number;
+  lineTotal: number;
+};
+
+export type Order = {
+  id: string;
+  customer: { name: string; phone: string; city: string; address: string; email?: string };
+  items: OrderItem[];
+  subtotal: number;
+  discount: number;
+  deliveryFee: number;
+  coupon?: { code: string } | null;
+  total: number;
+  paymentMethod: string;
+  status: 'Pending' | 'Shipped' | 'Delivered' | 'Cancelled';
+  created_at: string;
+};
+
+export type Review = {
+  id: string;
+  userName: string;
+  rating: number;
+  comment: string;
+  created_at: string;
+};
