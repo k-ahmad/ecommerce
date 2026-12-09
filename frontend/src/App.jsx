@@ -1,6 +1,12 @@
 import ForgotPassword from "./pages/ForgotPassword";
 import { useState, useEffect, useRef } from "react";
-import { BrowserRouter, Routes, Route, Navigate, Link } from "react-router-dom";
+import {
+  BrowserRouter,
+  Routes,
+  Route,
+  Navigate,
+  Link,
+} from "react-router-dom";
 
 import Navbar from "./components/Navbar";
 import Footer from "./components/Footer";
@@ -42,32 +48,97 @@ function AdminRoute({ children }) {
   return children;
 }
 
-function Store() {
-  // LOAD CART FROM LOCALSTORAGE
-  const [cart, setCart] = useState(() => {
-    try {
-      const savedCart = JSON.parse(localStorage.getItem("cart") || "[]");
+// CART HAR USER KA ALAG: login ke baad sirf us user ka cart nazar aata hai
+function currentUserId() {
+  if (!isLoggedIn()) return null;
+  const user = getCurrentUser();
+  return user?.id || user?._id || user?.email || null;
+}
 
-      if (!Array.isArray(savedCart)) return [];
+function cartKey(userId) {
+  return `cart_${userId}`;
+}
 
-      return savedCart.map((item) => ({
+function loadCart(userId) {
+  if (!userId) return [];
+
+  try {
+    const savedCart = JSON.parse(localStorage.getItem(cartKey(userId)) || "[]");
+
+    if (!Array.isArray(savedCart)) return [];
+
+    return savedCart.map((item) => ({
+      ...item,
+      quantity: Math.max(1, Number(item.quantity) || 1),
+      selected: item.selected !== false,
+    }));
+  } catch (error) {
+    console.error("Cart loading error:", error);
+    return [];
+  }
+}
+
+// Purane (ya delete ho chuke) products hatao, qeemat/stock taaza karo
+function syncCart(items, products) {
+  if (!products.length) return items;
+
+  const byId = new Map(products.map((p) => [String(p.id), p]));
+
+  return items
+    .filter((item) => byId.has(String(item.id)))
+    .map((item) => {
+      const fresh = byId.get(String(item.id));
+      return {
         ...item,
-        quantity: Math.max(1, Number(item.quantity) || 1),
-        selected: item.selected !== false,
-      }));
-    } catch (error) {
-      console.error("Cart loading error:", error);
-      return [];
-    }
-  });
+        ...fresh,
+        quantity: Math.min(item.quantity, Math.max(1, fresh.stock)),
+        selected: item.selected,
+      };
+    });
+}
 
-  // SAVE CART
+function Store() {
+  const [userId, setUserId] = useState(currentUserId);
+  const [cart, setCart] = useState(() => loadCart(currentUserId()));
+  const productsRef = useRef([]);
+  const cartOwner = useRef(userId);
+
+  // Login / logout hone par user badlo
   useEffect(() => {
-    localStorage.setItem("cart", JSON.stringify(cart));
-  }, [cart]);
+    function onAuthChanged() {
+      setUserId(currentUserId());
+    }
+
+    window.addEventListener("authChanged", onAuthChanged);
+    return () => window.removeEventListener("authChanged", onAuthChanged);
+  }, []);
+
+  // SAVE CART (sirf login user ka, uski apni key mein)
+  // Note: yeh effect neeche wale load effect se PEHLE rakha hai, taake
+  // user badalte waqt purana cart naye user ki key mein save na ho.
+  useEffect(() => {
+    if (userId && cartOwner.current === userId) {
+      localStorage.setItem(cartKey(userId), JSON.stringify(cart));
+    }
+  }, [cart, userId]);
+
+  // User badle to us user ka cart load karo (logout par khali)
+  useEffect(() => {
+    if (cartOwner.current === userId) return;
+
+    cartOwner.current = userId;
+    setCart(syncCart(loadCart(userId), productsRef.current));
+  }, [userId]);
 
   // APP SHURU HONE PAR: login check, wishlist, aur cart ko database se milao
   useEffect(() => {
+    // Purana shared cart (login se pehle wala) hata do
+    try {
+      localStorage.removeItem("cart");
+    } catch {
+      /* ignore */
+    }
+
     if (isLoggedIn()) {
       refreshMe()
         .then(() => loadWishlist())
@@ -76,22 +147,8 @@ function Store() {
 
     fetchProducts()
       .then((products) => {
-        const byId = new Map(products.map((p) => [String(p.id), p]));
-
-        // Purane (ya delete ho chuke) products cart se hatao, qeemat/stock taaza karo
-        setCart((currentCart) =>
-          currentCart
-            .filter((item) => byId.has(String(item.id)))
-            .map((item) => {
-              const fresh = byId.get(String(item.id));
-              return {
-                ...item,
-                ...fresh,
-                quantity: Math.min(item.quantity, Math.max(1, fresh.stock)),
-                selected: item.selected,
-              };
-            }),
-        );
+        productsRef.current = products;
+        setCart((currentCart) => syncCart(currentCart, products));
       })
       .catch(() => {});
   }, []);
@@ -100,9 +157,9 @@ function Store() {
   const [toast, setToast] = useState(null);
   const toastTimer = useRef(null);
 
-  function showToast(name) {
+  function showToast(message) {
     clearTimeout(toastTimer.current);
-    setToast({ name, key: Date.now() });
+    setToast({ ...message, key: Date.now() });
     toastTimer.current = setTimeout(() => setToast(null), 3000);
   }
 
@@ -110,6 +167,17 @@ function Store() {
 
   // ADD PRODUCT TO CART
   function addToCart(product) {
+    // Login ke baghair cart nahi: pehle login karwao
+    if (!currentUserId()) {
+      showToast({
+        title: "Please login first",
+        text: "Login to add products to your cart.",
+        to: "/login",
+        label: "Login",
+      });
+      return;
+    }
+
     const existing = cart.find(
       (item) => String(item.id) === String(product.id),
     );
@@ -155,7 +223,12 @@ function Store() {
       ]);
     }
 
-    showToast(product.name);
+    showToast({
+      title: "Added to cart",
+      text: product.name,
+      to: "/cart",
+      label: "View Cart",
+    });
   }
 
   // UPDATE PRODUCT QUANTITY
@@ -320,11 +393,11 @@ function Store() {
       {toast && (
         <div className="cart-toast" role="status" key={toast.key}>
           <span className="cart-toast-text">
-            <strong>Added to cart</strong>
-            <small>{toast.name}</small>
+            <strong>{toast.title}</strong>
+            <small>{toast.text}</small>
           </span>
-          <Link to="/cart" className="cart-toast-link" onClick={() => setToast(null)}>
-            View Cart
+          <Link to={toast.to} className="cart-toast-link" onClick={() => setToast(null)}>
+            {toast.label}
           </Link>
         </div>
       )}
