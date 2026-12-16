@@ -1,4 +1,4 @@
-"""Chhote helper functions jo har jagah use hote hain."""
+"""Small helper functions used everywhere."""
 
 import re
 from datetime import datetime, timezone
@@ -13,7 +13,7 @@ from extensions import get_db
 
 
 class ApiError(Exception):
-    """Isay raise karo to user ko saaf error message jayega."""
+    """Raise this to send a clear error message to the user."""
 
     def __init__(self, message, status=400):
         super().__init__(message)
@@ -33,7 +33,7 @@ def to_object_id(value, label="id"):
 
 
 def serialize(doc):
-    """MongoDB document ko JSON ke qabil banao (_id -> id)."""
+    """Convert a MongoDB document into JSON-friendly form (_id -> id)."""
     if doc is None:
         return None
 
@@ -130,7 +130,7 @@ def check_password_strength(password):
 
 
 def current_user():
-    """Login user ko database se lao. Blocked user ko rok do."""
+    """Load the logged-in user from the database. Stop blocked users."""
     user_id = get_jwt_identity()
     user = get_db().users.find_one({"_id": to_object_id(user_id)})
 
@@ -167,7 +167,7 @@ def admin_required(fn):
 
 
 def public_user(user):
-    """Password jaisi cheezein hata kar user ka data bhejo."""
+    """Return the user's data with sensitive fields such as the password removed."""
     return {
         "id": str(user["_id"]),
         "name": user.get("name", ""),

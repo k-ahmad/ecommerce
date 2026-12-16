@@ -94,7 +94,7 @@ export default function CouponManagement() {
       type: form.type,
       value,
       minOrder,
-      expiry: form.expiry || null, // khali = kabhi expire nahi
+      expiry: form.expiry || null, // empty = never expires
       active: Boolean(form.active),
     };
 

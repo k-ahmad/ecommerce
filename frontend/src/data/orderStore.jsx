@@ -2,7 +2,7 @@ import { apiData } from "../api/client";
 import { invalidateProducts } from "./productStore";
 
 /*
- Order (server se):
+ Order (from the server):
  {
    id, status: "Pending"|"Shipped"|"Delivered"|"Cancelled",
    customer: { name, phone, city, address, email },
@@ -13,7 +13,7 @@ import { invalidateProducts } from "./productStore";
  }
 */
 
-/** cart: [{ id, quantity }]. Qeemat server khud database se lagata hai. */
+/** cart: [{ id, quantity }]. The server looks up the price from the database. */
 export async function placeOrder({ customer, cart, couponCode }) {
   const order = await apiData("/orders", {
     method: "POST",
@@ -55,7 +55,7 @@ export async function updateOrderStatus(orderId, status) {
   return order;
 }
 
-// Backend .env ki FREE_DELIVERY_ABOVE aur DELIVERY_FEE jaisi values rakhein
+// Keep these in sync with FREE_DELIVERY_ABOVE and DELIVERY_FEE in the backend .env
 export const FREE_DELIVERY_ABOVE = Number(import.meta.env.VITE_FREE_DELIVERY_ABOVE || 5000);
 export const DELIVERY_FEE = Number(import.meta.env.VITE_DELIVERY_FEE || 250);
 

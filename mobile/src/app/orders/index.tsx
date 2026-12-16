@@ -20,7 +20,7 @@ export default function Orders() {
   useFocusEffect(useCallback(() => { reload(); }, [reload]));
 
   if (!user) {
-    return <Empty icon="receipt-outline" title="Login karein" text="Apne orders dekhne ke liye login karein."
+    return <Empty icon="receipt-outline" title="Please login" text="Login to see your orders."
       action={<Button title="Login" onPress={() => router.replace('/login')} style={{ marginTop: 14 }} />} />;
   }
   if (loading && !data) return <Loading />;
@@ -33,7 +33,7 @@ export default function Orders() {
       contentContainerStyle={{ padding: 16, gap: 12, flexGrow: 1 }}
       refreshControl={<RefreshControl refreshing={refreshing} tintColor={colors.primary}
         onRefresh={async () => { setRefreshing(true); await reload(); setRefreshing(false); }} />}
-      ListEmptyComponent={<Empty icon="receipt-outline" title="Abhi koi order nahi" text="Jab aap order karein ge to yahan nazar aaye ga."
+      ListEmptyComponent={<Empty icon="receipt-outline" title="No orders yet" text="Your orders will appear here once you place one."
         action={<Button title="Shop Now" onPress={() => router.replace('/shop')} style={{ marginTop: 14 }} />} />}
       renderItem={({ item }) => (
         <Pressable style={styles.card} onPress={() => router.push({ pathname: '/orders/[id]', params: { id: item.id } })}>

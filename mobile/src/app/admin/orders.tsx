@@ -25,7 +25,7 @@ export default function AdminOrders() {
       const { data: updated } = await api<Order>(`/admin/orders/${order.id}/status`, { method: 'PUT', body: { status: next } });
       setData((cur) => (cur ? cur.map((o) => (o.id === updated.id ? updated : o)) : cur));
     } catch (e: any) {
-      Alert.alert('Status nahi badla', e.message);
+      Alert.alert('Could not update status', e.message);
     }
   }
 
@@ -46,7 +46,7 @@ export default function AdminOrders() {
           contentContainerStyle={{ padding: 16, paddingTop: 0, gap: 12, flexGrow: 1 }}
           refreshControl={<RefreshControl refreshing={refreshing} tintColor={colors.primary}
             onRefresh={async () => { setRefreshing(true); await reload(); setRefreshing(false); }} />}
-          ListEmptyComponent={<Empty icon="receipt-outline" title="Koi order nahi" />}
+          ListEmptyComponent={<Empty icon="receipt-outline" title="No orders" />}
           renderItem={({ item: o }) => (
             <Pressable style={styles.card} onPress={() => setOpen(open === o.id ? null : o.id)}>
               <View style={styles.row}>
@@ -68,7 +68,7 @@ export default function AdminOrders() {
                   <Text style={styles.muted}>
                     Subtotal {money(o.subtotal)}{o.discount ? ` • Discount ${money(o.discount)}` : ''} • Delivery {o.deliveryFee ? money(o.deliveryFee) : 'Free'}
                   </Text>
-                  <Text style={[styles.muted, { marginTop: 6 }]}>Status badlein:</Text>
+                  <Text style={[styles.muted, { marginTop: 6 }]}>Change status:</Text>
                   <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
                     {['Pending', 'Shipped', 'Delivered', 'Cancelled'].map((s) => (
                       <Pressable

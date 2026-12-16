@@ -75,7 +75,7 @@ export default function Admin() {
   const [form, setForm] = useState(emptyProduct);
 
   // -----------------------------
-  // LOAD DATA (sab kuch server se)
+  // LOAD DATA (everything from the server)
   // -----------------------------
 
   function showError(error) {
@@ -165,7 +165,7 @@ export default function Admin() {
       return;
     }
 
-    // Rating customers ke reviews se khud banti hai, is liye nahi bhejte
+    // Rating is calculated from customer reviews, so we don't send it
     const productData = {
       name,
       category: form.category,
@@ -258,7 +258,7 @@ export default function Admin() {
 
     try {
       if (editingCategoryId !== null) {
-        // Rename hone par server products ki category bhi badal deta hai
+        // On rename, the server also updates the category on its products
         await updateCategory(editingCategoryId, { name, icon });
       } else {
         await createCategory({ name, icon });
@@ -346,7 +346,7 @@ export default function Admin() {
     }
 
     try {
-      // Cancel par stock server khud wapas karta hai
+      // On cancel, the server restores the stock itself
       const updated = await updateOrderStatus(orderId, newStatus);
       setOrders((current) =>
         current.map((item) => (item.id === updated.id ? updated : item))

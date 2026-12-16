@@ -1,7 +1,7 @@
 import { apiData, isLoggedIn, ApiError } from "../api/client";
 
-// Wishlist server par user ke account mein save hoti hai (login zaroori).
-// ids hamesha strings hain.
+// The wishlist is saved on the server in the user's account (login required).
+// ids are always strings.
 let ids = [];
 
 export function getWishlist() {
@@ -19,7 +19,7 @@ export async function loadWishlist() {
   return ids;
 }
 
-// Wishlist ke poore products (Wishlist page ke liye)
+// Full wishlist products (for the Wishlist page)
 export async function fetchWishlistProducts() {
   if (!isLoggedIn()) return [];
   const products = await apiData("/wishlist");
@@ -27,7 +27,7 @@ export async function fetchWishlistProducts() {
   return products;
 }
 
-/** Add/remove. Login na ho to ApiError(status 401) throw karta hai. */
+/** Add/remove. Throws ApiError(status 401) if not logged in. */
 export async function toggleWishlist(productId) {
   if (!isLoggedIn()) {
     throw new ApiError("Please login to use your wishlist.", 401);
@@ -41,7 +41,7 @@ export async function toggleWishlist(productId) {
   return ids;
 }
 
-// Login/logout par wishlist dobara lao
+// Reload the wishlist on login/logout
 window.addEventListener("authChanged", () => {
   loadWishlist().catch(() => {});
 });

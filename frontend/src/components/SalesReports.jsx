@@ -11,7 +11,7 @@ import {
 const money = (value) =>
   Number(value || 0).toLocaleString("en-PK");
 
-// Orders Admin page se aate hain (server se load hue)
+// Orders come from the Admin page (loaded from the server)
 export default function SalesReports({ orders = [] }) {
   const report = useMemo(() => {
     const delivered = orders.filter(

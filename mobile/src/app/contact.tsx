@@ -21,15 +21,15 @@ export default function Contact() {
 
   async function send() {
     if (!form.name.trim() || !form.email.trim() || !form.message.trim()) {
-      return Alert.alert('Naam, email aur message zaroori hain');
+      return Alert.alert('Name, email and message are required');
     }
     setLoading(true);
     try {
       const { raw } = await api('/contact', { method: 'POST', body: form });
-      Alert.alert('Shukriya!', raw?.message || 'Aap ka message bhej diya gaya.');
+      Alert.alert('Thank you!', raw?.message || 'Your message has been sent.');
       router.back();
     } catch (e: any) {
-      Alert.alert('Message nahi gaya', e.message);
+      Alert.alert('Message not sent', e.message);
     } finally {
       setLoading(false);
     }

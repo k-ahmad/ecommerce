@@ -35,23 +35,23 @@ export default function Checkout() {
   const delivery = subtotal >= FREE_DELIVERY_ABOVE ? 0 : DELIVERY_FEE;
   const total = Math.max(0, subtotal - discount) + delivery;
 
-  // Cart badle to coupon dobara check karna parega
+  // If the cart changes, the coupon must be checked again
   useEffect(() => {
     setCoupon(null);
   }, [subtotal]);
 
   if (!user) {
     return (
-      <Empty icon="lock-closed-outline" title="Login karein" text="Order dene se pehle login karna zaroori hai."
+      <Empty icon="lock-closed-outline" title="Please login" text="You need to login before placing an order."
         action={<Button title="Login" onPress={() => router.replace('/login')} style={{ marginTop: 14 }} />} />
     );
   }
   if (user.role !== 'customer') {
-    return <Empty icon="shield-outline" title="Sirf customers order de sakte hain" text="Admin account se order nahi hota." />;
+    return <Empty icon="shield-outline" title="Only customers can order" text="Orders cannot be placed from an admin account." />;
   }
   if (!items.length) {
     return (
-      <Empty icon="bag-outline" title="Koi product select nahi" text="Cart mein se products select karein."
+      <Empty icon="bag-outline" title="No products selected" text="Select products from your cart."
         action={<Button title="Back to Cart" onPress={() => router.replace('/cart')} style={{ marginTop: 14 }} />} />
     );
   }
@@ -75,11 +75,11 @@ export default function Checkout() {
 
   async function placeOrder() {
     if (!form.name.trim() || !form.phone.trim() || !form.city.trim() || !form.address.trim()) {
-      return Alert.alert('Details poori karein', 'Naam, phone, city aur address zaroori hain.');
+      return Alert.alert('Missing details', 'Name, phone, city and address are required.');
     }
     setLoading(true);
     try {
-      // Qeemat, stock aur coupon sab server khud check karta hai
+      // The server checks price, stock and coupon itself
       await api<Order>('/orders', {
         method: 'POST',
         body: {
@@ -94,11 +94,11 @@ export default function Checkout() {
         },
       });
       cart.removeOrdered(items.map((i) => i.id));
-      Alert.alert('Order place ho gaya!', 'Shukriya. Aap apna order "My Orders" mein dekh sakte hain.');
+      Alert.alert('Order placed!', 'Thank you. You can view your order in "My Orders".');
       router.replace('/orders');
     } catch (e: any) {
       cart.refreshPrices();
-      Alert.alert('Order nahi hua', e.message);
+      Alert.alert('Order failed', e.message);
     } finally {
       setLoading(false);
     }

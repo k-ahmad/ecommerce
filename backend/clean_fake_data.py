@@ -1,3 +1,14 @@
+"""
+Remove the fake ratings and badges from the old seed data.
+
+How to run (inside the backend folder, with the venv on):
+    python clean_fake_data.py
+
+- Products with no real reviews get their rating reset to 0.
+- Badges such as "BEST SELLER", "POPULAR", "TRENDING" are removed
+  (NEW, SALE, PREMIUM are kept).
+"""
+
 from app import create_app
 from extensions import get_db
 

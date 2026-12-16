@@ -14,13 +14,13 @@ export default function OrderDetails() {
   const { data: order, loading, error, retry, setData } = useFetch(async () => (await api<Order>(`/orders/${id}`)).data, [id]);
 
   if (loading && !order) return <Loading />;
-  if (error || !order) return <ErrorBox message={error || 'Order nahi mila.'} onRetry={retry} />;
+  if (error || !order) return <ErrorBox message={error || 'Order not found.'} onRetry={retry} />;
 
   function cancel() {
-    Alert.alert('Order cancel karein?', 'Sirf Pending order cancel ho sakta hai.', [
-      { text: 'Nahi', style: 'cancel' },
+    Alert.alert('Cancel order?', 'Only Pending orders can be cancelled.', [
+      { text: 'No', style: 'cancel' },
       {
-        text: 'Haan, cancel karein',
+        text: 'Yes, cancel order',
         style: 'destructive',
         onPress: async () => {
           setCancelling(true);
@@ -28,7 +28,7 @@ export default function OrderDetails() {
             const { data } = await api<Order>(`/orders/${id}/cancel`, { method: 'POST' });
             setData(data);
           } catch (e: any) {
-            Alert.alert('Cancel nahi hua', e.message);
+            Alert.alert('Could not cancel', e.message);
           } finally {
             setCancelling(false);
           }

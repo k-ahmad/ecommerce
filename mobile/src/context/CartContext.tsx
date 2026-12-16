@@ -23,7 +23,7 @@ const Ctx = createContext<CartState | null>(null);
 
 const keyFor = (userId: string) => `ns_cart_${userId}`;
 
-// Purane ya delete hue products hatao, qeemat aur stock taaza karo
+// Remove old or deleted products, refresh price and stock
 function sync(items: CartItem[], products: Product[]): CartItem[] {
   if (!products.length) return items;
   const byId = new Map(products.map((p) => [p.id, p]));
@@ -48,7 +48,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   const [items, setItems] = useState<CartItem[]>([]);
   const owner = useRef<string | null>(null);
 
-  // User badle (login/logout) to us user ka apna cart load karo
+  // When the user changes (login/logout), load that user's own cart
   useEffect(() => {
     let cancelled = false;
     owner.current = null;
@@ -81,7 +81,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
         const { data } = await api<Product[]>('/products', { params: { limit: 500 } });
         if (!cancelled) setItems((cur) => sync(cur, data));
       } catch {
-        /* offline: purani qeematein */
+        /* offline: keep the old prices */
       }
     })();
 
@@ -90,7 +90,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     };
   }, [userId]);
 
-  // Save: sirf us waqt jab cart isi user ka load ho chuka ho
+  // Save: only once this user's cart has been loaded
   useEffect(() => {
     if (userId && owner.current === userId) {
       AsyncStorage.setItem(keyFor(userId), JSON.stringify(items)).catch(() => {});

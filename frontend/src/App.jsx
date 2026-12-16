@@ -48,7 +48,7 @@ function AdminRoute({ children }) {
   return children;
 }
 
-// CART HAR USER KA ALAG: login ke baad sirf us user ka cart nazar aata hai
+// EACH USER HAS A SEPARATE CART: after login only that user's cart is shown
 function currentUserId() {
   if (!isLoggedIn()) return null;
   const user = getCurrentUser();
@@ -78,7 +78,7 @@ function loadCart(userId) {
   }
 }
 
-// Purane (ya delete ho chuke) products hatao, qeemat/stock taaza karo
+// Remove old (or deleted) products, refresh price/stock
 function syncCart(items, products) {
   if (!products.length) return items;
 
@@ -103,7 +103,7 @@ function Store() {
   const productsRef = useRef([]);
   const cartOwner = useRef(userId);
 
-  // Login / logout hone par user badlo
+  // Switch the user on login / logout
   useEffect(() => {
     function onAuthChanged() {
       setUserId(currentUserId());
@@ -113,16 +113,16 @@ function Store() {
     return () => window.removeEventListener("authChanged", onAuthChanged);
   }, []);
 
-  // SAVE CART (sirf login user ka, uski apni key mein)
-  // Note: yeh effect neeche wale load effect se PEHLE rakha hai, taake
-  // user badalte waqt purana cart naye user ki key mein save na ho.
+  // SAVE CART (only for a logged-in user, under their own key)
+  // Note: this effect is placed BEFORE the load effect below, so that
+  // the old cart is not saved under the new user's key when users switch.
   useEffect(() => {
     if (userId && cartOwner.current === userId) {
       localStorage.setItem(cartKey(userId), JSON.stringify(cart));
     }
   }, [cart, userId]);
 
-  // User badle to us user ka cart load karo (logout par khali)
+  // When the user changes, load that user's cart (empty on logout)
   useEffect(() => {
     if (cartOwner.current === userId) return;
 
@@ -130,9 +130,9 @@ function Store() {
     setCart(syncCart(loadCart(userId), productsRef.current));
   }, [userId]);
 
-  // APP SHURU HONE PAR: login check, wishlist, aur cart ko database se milao
+  // ON APP START: check login, sync wishlist and cart with the database
   useEffect(() => {
-    // Purana shared cart (login se pehle wala) hata do
+    // Remove the old shared cart (from before per-user carts)
     try {
       localStorage.removeItem("cart");
     } catch {
@@ -167,7 +167,7 @@ function Store() {
 
   // ADD PRODUCT TO CART
   function addToCart(product) {
-    // Login ke baghair cart nahi: pehle login karwao
+    // No cart without login: ask the user to login first
     if (!currentUserId()) {
       showToast({
         title: "Please login first",

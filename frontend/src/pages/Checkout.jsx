@@ -45,7 +45,7 @@ export default function Checkout({ cart, clearCart, removeFromCart }) {
     ? appliedCoupon.discount
     : 0;
 
-  // Delivery fee ka hisaab server wala hi hai (backend .env se match hona chahiye)
+  // Delivery fee calculation matches the server (must match the backend .env)
   const deliveryFee = deliveryFeeFor(subtotal);
   const total = Math.max(0, subtotal - discount) + deliveryFee;
 
@@ -123,7 +123,7 @@ export default function Checkout({ cart, clearCart, removeFromCart }) {
     setLoading(true);
 
     try {
-      // Stock, qeemat aur coupon sab server check karta hai
+      // The server checks stock, price and coupon
       await submitOrder({
         customer: {
           name: form.name.trim(),

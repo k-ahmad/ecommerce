@@ -93,14 +93,14 @@ export async function api<T = any>(path: string, opts: Options = {}): Promise<{ 
       body: body !== undefined ? JSON.stringify(body) : undefined,
     });
   } catch {
-    throw new ApiError('Server se connection nahi ho saka. Internet check karein.', 0);
+    throw new ApiError('Could not connect to the server. Please check your internet connection.', 0);
   }
 
   let json: any = null;
   try {
     json = await response.json();
   } catch {
-    /* khali ya non-json jawab */
+    /* empty or non-JSON response */
   }
 
   if (!response.ok || (json && json.success === false)) {

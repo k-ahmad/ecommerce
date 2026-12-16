@@ -1,4 +1,4 @@
-"""Backend ke tests. Chalane ke liye (backend folder mein):  pytest -q"""
+"""Backend tests. To run (inside the backend folder):  pytest -q"""
 
 import os
 import sys
@@ -215,7 +215,7 @@ def test_forgot_and_reset_password(client, monkeypatch):
     assert client.post("/api/auth/forgot-password", json={"email": "ali@test.com"}).status_code == 200
     code = sent["body"].split("code is: ")[1][:6]
     assert "code" not in client.post("/api/auth/forgot-password", json={"email": "ali@test.com"}).json.get("data", {})
-    # naya code bheja gaya, purana bekaar
+    # a new code was sent, the old one is now invalid
     code = sent["body"].split("code is: ")[1][:6]
     bad = client.post("/api/auth/reset-password", json={"email": "ali@test.com", "code": "000000" if code != "000000" else "111111", "newPassword": "NewPass123"})
     assert bad.status_code == 400

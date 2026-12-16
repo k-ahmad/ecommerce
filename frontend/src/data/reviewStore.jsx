@@ -5,13 +5,13 @@ export async function fetchReviews(productId) {
   return apiData(`/products/${productId}/reviews`);
 }
 
-/** Login zaroori. Ek user ek product par sirf ek review de sakta hai. */
+/** Login required. A user can leave only one review per product. */
 export async function addReview(productId, { rating, comment }) {
   const review = await apiData(`/products/${productId}/reviews`, {
     method: "POST",
     body: { rating: Number(rating), comment },
   });
-  // Product ki average rating badal gayi
+  // The product's average rating has changed
   window.dispatchEvent(new Event("productsUpdated"));
   return review;
 }

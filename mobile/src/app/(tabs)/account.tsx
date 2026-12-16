@@ -31,7 +31,7 @@ export default function Account() {
       <Empty
         icon="person-circle-outline"
         title="Welcome to NovaStore"
-        text="Orders dekhne aur khareedari ke liye login karein ya naya account banayein."
+        text="Login or create an account to view orders and shop."
         action={
           <View style={{ alignSelf: 'stretch', gap: 10, marginTop: 14 }}>
             <Button title="Login" onPress={() => router.push('/login')} />
@@ -43,11 +43,11 @@ export default function Account() {
   }
 
   async function save() {
-    if (!form.name.trim()) return Alert.alert('Name zaroori hai');
+    if (!form.name.trim()) return Alert.alert('Name is required');
     setSaving(true);
     try {
       await updateProfile(form);
-      Alert.alert('Saved', 'Aap ki profile update ho gayi.');
+      Alert.alert('Saved', 'Your profile has been updated.');
     } catch (e: any) {
       Alert.alert('Error', e.message);
     } finally {
@@ -56,7 +56,7 @@ export default function Account() {
   }
 
   async function changePassword() {
-    if (!pw.current || !pw.next) return Alert.alert('Dono password likhein');
+    if (!pw.current || !pw.next) return Alert.alert('Please enter both passwords');
     setPwSaving(true);
     try {
       await api('/auth/change-password', {
@@ -64,7 +64,7 @@ export default function Account() {
         body: { currentPassword: pw.current, newPassword: pw.next },
       });
       setPw({ current: '', next: '' });
-      Alert.alert('Done', 'Password badal gaya.');
+      Alert.alert('Done', 'Password changed.');
     } catch (e: any) {
       Alert.alert('Error', e.message);
     } finally {
@@ -121,7 +121,7 @@ export default function Account() {
           icon="log-out-outline"
           style={{ marginTop: 28 }}
           onPress={() =>
-            Alert.alert('Logout', 'Kya aap logout karna chahte hain?', [
+            Alert.alert('Logout', 'Are you sure you want to logout?', [
               { text: 'Cancel', style: 'cancel' },
               { text: 'Logout', style: 'destructive', onPress: () => logout() },
             ])

@@ -1,3 +1,4 @@
+
 import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 import {
   ShoppingBag,
@@ -26,7 +27,7 @@ export default function Navbar({ cartCount = 0 }) {
   const location = useLocation();
   const navigate = useNavigate();
 
-  // Login user ki information load karo (login/logout par update)
+  // Load the logged-in user (updates on login/logout)
   useEffect(() => {
     setUser(readUser());
   }, [location.pathname]);
@@ -40,7 +41,7 @@ export default function Navbar({ cartCount = 0 }) {
     return () => window.removeEventListener("authChanged", refreshUser);
   }, []);
 
-  // Wishlist count update karo
+  // Update the wishlist count
   useEffect(() => {
     function refreshWishlistCount() {
       setWishlistCount(getWishlist().length);
@@ -134,7 +135,7 @@ export default function Navbar({ cartCount = 0 }) {
             </NavLink>
           ))}
 
-          {/* Mobile menu: login/logout yahan dikhte hain */}
+          {/* Mobile menu: login/logout buttons show up here */}
           <div className="nav-mobile-auth">
             {!user && (
               <Link to="/login" className="primary-btn" onClick={() => setOpen(false)}>
@@ -165,7 +166,7 @@ export default function Navbar({ cartCount = 0 }) {
             <span>{wishlistCount}</span>
           </Link>
 
-          {/* Sirf ek button: Login page par "Create Account" ka link maujood hai */}
+          {/* Single button: the Login page already links to "Create Account" */}
           {!user && (
             <Link
               to="/login"

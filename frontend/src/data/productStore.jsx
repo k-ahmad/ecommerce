@@ -1,7 +1,7 @@
 import { apiData } from "../api/client";
 
-// Store chhota hai, is liye saare products ek saath le aate hain aur
-// filter/search/pagination page par hi hoti hai.
+// The store is small, so all products are fetched at once and
+// filtering/search/pagination happen on the page itself.
 let cache = null;
 
 export function getCachedProducts() {
@@ -42,7 +42,7 @@ export async function deleteProduct(id) {
   changed();
 }
 
-// Order lagne ya cancel hone par stock badalta hai
+// Stock changes when an order is placed or cancelled
 export function invalidateProducts() {
   changed();
 }

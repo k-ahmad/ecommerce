@@ -34,14 +34,14 @@ export default function ProductForm() {
             image: p.image || '', badge: p.badge || '', description: p.description || '',
           }),
         )
-        .catch((e) => Alert.alert('Product load nahi hua', e.message))
+        .catch((e) => Alert.alert('Could not load product', e.message))
         .finally(() => setReady(true));
     }
   }, [id]);
 
   async function save() {
     if (!f.name.trim() || !f.category || !f.price.trim() || f.stock.trim() === '') {
-      return Alert.alert('Zaroori details', 'Naam, category, price aur stock likhein.');
+      return Alert.alert('Missing details', 'Please enter name, category, price and stock.');
     }
     setSaving(true);
     try {
@@ -59,7 +59,7 @@ export default function ProductForm() {
       else await api('/products', { method: 'POST', body });
       router.back();
     } catch (e: any) {
-      Alert.alert('Save nahi hua', e.message);
+      Alert.alert('Could not save', e.message);
     } finally {
       setSaving(false);
     }

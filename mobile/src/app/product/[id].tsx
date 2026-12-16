@@ -31,7 +31,7 @@ export default function ProductDetails() {
   }, [id]);
 
   if (loading && !data) return <Loading />;
-  if (error || !data) return <ErrorBox message={error || 'Product nahi mila.'} onRetry={retry} />;
+  if (error || !data) return <ErrorBox message={error || 'Product not found.'} onRetry={retry} />;
 
   const { product, reviews } = data;
   const liked = wish.has(product.id);
@@ -43,7 +43,7 @@ export default function ProductDetails() {
 
   async function sendReview() {
     if (!user) return router.push('/login');
-    if (!rating) return Alert.alert('Rating chunein', 'Pehle 1 se 5 star chunein.');
+    if (!rating) return Alert.alert('Select a rating', 'Please choose 1 to 5 stars first.');
     setSending(true);
     try {
       await api(`/products/${product.id}/reviews`, { method: 'POST', body: { rating, comment } });
@@ -51,7 +51,7 @@ export default function ProductDetails() {
       setComment('');
       await reload();
     } catch (e: any) {
-      Alert.alert('Review nahi gaya', e.message);
+      Alert.alert('Could not submit review', e.message);
     } finally {
       setSending(false);
     }
@@ -142,7 +142,7 @@ export default function ProductDetails() {
                   </Pressable>
                 ))}
               </View>
-              <Field placeholder="Apna tajurba likhein (optional)" value={comment} onChangeText={setComment} multiline autoCapitalize="sentences" />
+              <Field placeholder="Write your review (optional)" value={comment} onChangeText={setComment} multiline autoCapitalize="sentences" />
               <Button title={user ? 'Submit Review' : 'Login to review'} onPress={sendReview} loading={sending} />
             </View>
           )}

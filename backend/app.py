@@ -1,6 +1,6 @@
 """
 NovaStore backend (Flask + MongoDB).
-Chalane ke liye:  python app.py
+To run:  python app.py
 """
 
 from flask import Flask, jsonify
@@ -63,7 +63,7 @@ def register_error_handlers(app):
         return error("Something went wrong on the server.", 500)
 
 
-# Server par chalane ke liye:  gunicorn "app:create_app()"
+# To run on a server:  gunicorn "app:create_app()"
 if __name__ == "__main__":
     app = create_app()
-    app.run(host="0.0.0.0", port=5002, debug=app.config["DEBUG"])
+    app.run(host="0.0.0.0", port=5001, debug=app.config["DEBUG"])

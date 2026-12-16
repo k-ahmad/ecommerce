@@ -1,5 +1,5 @@
-// Pages ke liye chhote React hooks: products, categories aur wishlist
-// backend se laate hain aur update hone par khud refresh ho jate hain.
+// Small React hooks for pages: products, categories and wishlist
+// They load from the backend and refresh automatically on updates.
 
 import { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";

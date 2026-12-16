@@ -1,3 +1,4 @@
+
 import { Link, useNavigate } from "react-router-dom";
 import { useState } from "react";
 import {
@@ -27,7 +28,7 @@ export default function Login() {
 
     setSubmitting(true);
     try {
-      // Admin aur customer dono ka login server check karta hai
+      // The server checks both admin and customer logins
       const user = await loginRequest(email, password);
       navigate(user.role === "admin" ? "/admin" : "/");
     } catch (error) {

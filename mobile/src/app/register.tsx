@@ -14,14 +14,14 @@ export default function Register() {
 
   async function submit() {
     if (!form.name.trim() || !form.email.trim() || !form.password) {
-      return Alert.alert('Naam, email aur password zaroori hain');
+      return Alert.alert('Name, email and password are required');
     }
     setLoading(true);
     try {
       await register(form);
       router.replace('/');
     } catch (e: any) {
-      Alert.alert('Account nahi bana', e.message);
+      Alert.alert('Could not create account', e.message);
     } finally {
       setLoading(false);
     }

@@ -1,12 +1,12 @@
-// Backend se baat karne ka ek hi raasta.
-// Backend ka address .env file mein VITE_API_URL se aata hai.
+// The single way the frontend talks to the backend.
+// The backend address comes from VITE_API_URL in the .env file.
 
 export const API_URL = (
   import.meta.env.VITE_API_URL || "http://localhost:5001/api"
 ).replace(/\/$/, "");
 
 const TOKEN_KEY = "token";
-const USER_KEY = "demoUser"; // purana naam rakha taake pages ka code kam badle
+const USER_KEY = "demoUser"; // old name kept so the page code needs fewer changes
 
 // ---------------- SESSION (login user) ----------------
 
@@ -63,7 +63,7 @@ export class ApiError extends Error {
 /**
  * api("/products")                       -> GET
  * api("/orders", { method: "POST", body: {...} })
- * Jawab mein backend ka poora JSON aata hai: { success, data, ... }
+ * The response is the backend's full JSON: { success, data, ... }
  */
 export async function api(path, { method = "GET", body, params } = {}) {
   let url = `${API_URL}${path}`;
@@ -92,7 +92,7 @@ export async function api(path, { method = "GET", body, params } = {}) {
     });
   } catch {
     throw new ApiError(
-      "Server se connection nahi ho saka. Internet ya backend check karein.",
+      "Could not connect to the server. Please check your internet connection and try again.",
       0
     );
   }
@@ -105,7 +105,7 @@ export async function api(path, { method = "GET", body, params } = {}) {
   }
 
   if (!response.ok || !json || json.success === false) {
-    // Token expire ya user block: logout kar do
+    // Token expired or user blocked: log out
     if (response.status === 401 && token) clearSession();
     if (response.status === 403 && token && /blocked/i.test(json?.error || "")) {
       clearSession();
@@ -120,7 +120,7 @@ export async function api(path, { method = "GET", body, params } = {}) {
   return json;
 }
 
-// Chhota helper: sirf "data" wapas do
+// Small helper: return only "data"
 export async function apiData(path, options) {
   const json = await api(path, options);
   return json.data;

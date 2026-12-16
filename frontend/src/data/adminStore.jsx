@@ -2,7 +2,7 @@ import { apiData, api } from "../api/client";
 
 /*
  Stats: { totalOrders, pendingOrders, deliveredOrders, cancelledOrders,
-          totalSales (sirf Delivered), totalProducts, lowStockProducts,
+          totalSales (Delivered only), totalProducts, lowStockProducts,
           totalUsers, blockedUsers, unreadMessages }
 */
 export async function fetchStats() {

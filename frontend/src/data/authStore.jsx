@@ -22,7 +22,7 @@ export function logout() {
   clearSession();
 }
 
-// Server se taaza user data (blocked ho to error aayega aur logout ho jayega)
+// Fresh user data from the server (a blocked user gets an error and is logged out)
 export async function refreshMe() {
   const user = await apiData("/auth/me");
   updateStoredUser(user);

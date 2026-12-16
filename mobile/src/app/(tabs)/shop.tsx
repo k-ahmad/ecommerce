@@ -30,7 +30,7 @@ export default function Shop() {
   const [error, setError] = useState('');
   const requestId = useRef(0);
 
-  // Search box: likhna rukne ke 400ms baad hi search karo
+  // Search box: search only 400ms after typing stops
   useEffect(() => {
     const t = setTimeout(() => setQuery(search.trim()), 400);
     return () => clearTimeout(t);
@@ -128,7 +128,7 @@ export default function Shop() {
             loading ? (
               <ActivityIndicator color={colors.primary} size="large" style={{ marginTop: 60 }} />
             ) : (
-              <Empty icon="search-outline" title="Koi product nahi mila" text="Search ya filter badal kar dekhein." />
+              <Empty icon="search-outline" title="No products found" text="Try a different search or filter." />
             )
           }
           ListFooterComponent={more ? <ActivityIndicator color={colors.primary} style={{ margin: 16 }} /> : undefined}

@@ -38,7 +38,7 @@ export default function Account() {
     }
   }, [user, navigate]);
 
-  // Server se taaza data lao (block hua ho to logout ho jayega)
+  // Fetch fresh data from the server (a blocked user is logged out)
   useEffect(() => {
     if (!isLoggedIn()) return;
 

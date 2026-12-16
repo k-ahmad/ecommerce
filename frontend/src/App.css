@@ -1,3 +1,4 @@
+
 /* APP LAYOUT */
 .app {
   overflow: hidden;
@@ -4868,8 +4869,8 @@
 }
 
 /* ---------- Browser autofill: white/blue background hatao ---------- */
-/* Chrome jab saved email/password bharta hai to input ko safed kar deta hai.
-   Yeh rules input ko apne dark rang mein hi rakhte hain. */
+/* When Chrome autofills a saved email/password it turns the input white.
+   These rules keep the input in its own dark colour. */
 input:-webkit-autofill,
 input:-webkit-autofill:hover,
 input:-webkit-autofill:focus,
@@ -4907,7 +4908,7 @@ select:-webkit-autofill {
   outline: none;
 }
 
-/* Forgot password: input ke andar eye icon */
+/* Forgot password: eye icon inside the input */
 .password-field {
   position: relative;
 }

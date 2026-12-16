@@ -13,13 +13,13 @@ export default function Login() {
   const [loading, setLoading] = useState(false);
 
   async function submit() {
-    if (!email.trim() || !password) return Alert.alert('Email aur password likhein');
+    if (!email.trim() || !password) return Alert.alert('Please enter your email and password');
     setLoading(true);
     try {
       const user = await login(email, password);
       router.replace(user.role === 'admin' ? '/admin' : '/');
     } catch (e: any) {
-      Alert.alert('Login nahi hua', e.message);
+      Alert.alert('Login failed', e.message);
     } finally {
       setLoading(false);
     }

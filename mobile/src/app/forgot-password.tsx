@@ -15,11 +15,11 @@ export default function ForgotPassword() {
   const [loading, setLoading] = useState(false);
 
   async function sendCode() {
-    if (!email.trim()) return Alert.alert('Email likhein');
+    if (!email.trim()) return Alert.alert('Please enter your email');
     setLoading(true);
     try {
       const { raw } = await api('/auth/forgot-password', { method: 'POST', body: { email: email.trim().toLowerCase() } });
-      Alert.alert('Check your email', raw?.message || 'Reset code bhej diya gaya.');
+      Alert.alert('Check your email', raw?.message || 'Reset code has been sent.');
       setStep(2);
     } catch (e: any) {
       Alert.alert('Error', e.message);
@@ -29,15 +29,15 @@ export default function ForgotPassword() {
   }
 
   async function reset() {
-    if (!code.trim() || !password) return Alert.alert('Code aur naya password likhein');
-    if (password !== confirm) return Alert.alert('Dono password ek jaise hone chahiye');
+    if (!code.trim() || !password) return Alert.alert('Please enter the code and a new password');
+    if (password !== confirm) return Alert.alert('Both passwords must match');
     setLoading(true);
     try {
       await api('/auth/reset-password', {
         method: 'POST',
         body: { email: email.trim().toLowerCase(), code: code.trim(), newPassword: password },
       });
-      Alert.alert('Done', 'Password badal gaya. Ab login karein.');
+      Alert.alert('Done', 'Password changed. Please login.');
       router.replace('/login');
     } catch (e: any) {
       Alert.alert('Error', e.message);
@@ -52,8 +52,8 @@ export default function ForgotPassword() {
         <Text style={{ color: '#fff', fontSize: 28, fontWeight: '900' }}>Forgot Password</Text>
         <Text style={{ color: colors.muted, marginTop: 6, marginBottom: 24 }}>
           {step === 1
-            ? 'Apna email likhein, hum 6 digit ka code bhejenge.'
-            : 'Email mein aaya 6 digit code likhein aur naya password banayein.'}
+            ? 'Enter your email and we will send you a 6-digit code.'
+            : 'Enter the 6-digit code from your email and choose a new password.'}
         </Text>
 
         <Field label="Email Address" icon="mail-outline" value={email} onChangeText={setEmail}

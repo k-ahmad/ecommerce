@@ -14,7 +14,7 @@ export default function Categories() {
   const [saving, setSaving] = useState(false);
 
   async function add() {
-    if (!name.trim()) return Alert.alert('Category ka naam likhein');
+    if (!name.trim()) return Alert.alert('Please enter a category name');
     setSaving(true);
     try {
       await api('/categories', { method: 'POST', body: { name: name.trim(), icon: icon.trim() } });
@@ -22,14 +22,14 @@ export default function Categories() {
       setIcon('');
       await reload();
     } catch (e: any) {
-      Alert.alert('Category nahi bani', e.message);
+      Alert.alert('Could not create category', e.message);
     } finally {
       setSaving(false);
     }
   }
 
   function remove(c: Category) {
-    Alert.alert('Delete category?', `"${c.name}" hat jaye gi.`, [
+    Alert.alert('Delete category?', `"${c.name}" will be deleted.`, [
       { text: 'Cancel', style: 'cancel' },
       {
         text: 'Delete',
@@ -39,7 +39,7 @@ export default function Categories() {
             await api(`/categories/${c.id}`, { method: 'DELETE' });
             await reload();
           } catch (e: any) {
-            Alert.alert('Delete nahi hui', e.message);
+            Alert.alert('Could not delete', e.message);
           }
         },
       },
@@ -64,7 +64,7 @@ export default function Categories() {
           <Button title="Add Category" icon="add" onPress={add} loading={saving} />
         </View>
       }
-      ListEmptyComponent={<Empty icon="albums-outline" title="Koi category nahi" />}
+      ListEmptyComponent={<Empty icon="albums-outline" title="No categories" />}
       renderItem={({ item: c }) => (
         <View style={styles.card}>
           <Text style={{ fontSize: 24 }}>{c.icon || '📦'}</Text>

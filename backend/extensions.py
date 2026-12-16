@@ -1,4 +1,4 @@
-"""MongoDB connection aur JWT setup."""
+"""MongoDB connection and JWT setup."""
 
 from urllib.parse import quote, unquote
 
@@ -13,7 +13,7 @@ def init_db(app):
     uri = app.config["MONGO_URI"]
 
     if uri.startswith("mongomock://"):
-        import mongomock  # sirf tests ke liye
+        import mongomock  # for tests only
 
         client = mongomock.MongoClient()
     else:
@@ -25,7 +25,7 @@ def init_db(app):
 
 
 def safe_mongo_uri(uri):
-    """Password mein @ : / jaise nishaan hon to unhein khud theek kar do."""
+    """If the password contains characters like @ : /, encode them automatically."""
     scheme, sep, rest = uri.partition("://")
     if not sep or "@" not in rest:
         return uri

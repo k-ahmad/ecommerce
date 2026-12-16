@@ -1,3 +1,4 @@
+
 import { useParams, Link, useNavigate } from "react-router-dom";
 import { useEffect, useState } from "react";
 
@@ -36,7 +37,7 @@ export default function ProductDetails({ addToCart }) {
   const loggedIn = isLoggedIn();
   const reviewName = loggedIn ? getCurrentUser()?.name || "" : "";
 
-  // Reviews server se lao
+  // Load reviews from the server
   useEffect(() => {
     let alive = true;
     fetchReviews(id)

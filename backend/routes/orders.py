@@ -1,5 +1,5 @@
-"""Coupons aur orders. Qeemat hamesha server calculate karta hai,
-frontend ki bheji hui price par bharosa nahi kiya jata."""
+"""Coupons and orders. Prices are always calculated by the server;
+the price sent by the frontend is never trusted."""
 
 from datetime import datetime
 
@@ -21,7 +21,7 @@ ORDER_STATUSES = ["Pending", "Shipped", "Delivered", "Cancelled"]
 # ---------------- COUPONS ----------------
 
 def find_valid_coupon(code, subtotal):
-    """Coupon check karo aur discount wapas do: (coupon, discount)."""
+    """Validate the coupon and return the discount: (coupon, discount)."""
     code = str(code or "").strip().upper()
 
     if not code:
@@ -188,7 +188,7 @@ def place_order(user):
     if not isinstance(raw_items, list) or not raw_items:
         raise ApiError("Your cart is empty.", 400)
 
-    # Ek hi product do baar aaye to quantity jama karo
+    # If the same product appears twice, add up the quantity
     quantities = {}
     for raw in raw_items:
         if not isinstance(raw, dict):
@@ -200,7 +200,7 @@ def place_order(user):
     if len(quantities) > 50:
         raise ApiError("Too many different products in one order.", 400)
 
-    # Stock kam karo. Har product ke liye condition: stock kaafi ho.
+    # Reduce stock. Condition for each product: enough stock must be available.
     reserved = []
     order_items = []
 
@@ -268,7 +268,7 @@ def place_order(user):
         order["_id"] = result.inserted_id
 
     except Exception:
-        # Kuch bhi ghalat hua to kam kiya hua stock wapas karo
+        # If anything goes wrong, restore the stock that was reduced
         restore_stock(reserved)
         raise
 
@@ -301,7 +301,7 @@ def get_order(user, order_id):
 
 
 def set_status(order, new_status):
-    """Status badlo. Cancel hone par stock sirf ek baar wapas hota hai."""
+    """Change status. When cancelled, the stock is restored only once."""
     db = get_db()
     old_status = order["status"]
 
@@ -311,7 +311,7 @@ def set_status(order, new_status):
     if old_status == "Cancelled":
         raise ApiError("A cancelled order cannot be changed.", 409)
 
-    # Sirf usi waqt update karo jab status abhi tak purana hi ho (double click se bachao)
+    # Update only if the status is still the old one (protects against double clicks)
     updated = db.orders.find_one_and_update(
         {"_id": order["_id"], "status": old_status},
         {"$set": {"status": new_status, "updated_at": now()}},

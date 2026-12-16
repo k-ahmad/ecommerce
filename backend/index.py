@@ -1,7 +1,7 @@
 """
-Vercel ke liye entry file.
-Vercel is file mein "app" naam ki cheez dhoondta hai aur usay chalata hai.
-Apne computer par ab bhi:  python app.py
+Entry file for Vercel.
+Vercel looks for an object named "app" in this file and runs it.
+On your own computer you can still run:  python app.py
 """
 
 from flask import jsonify

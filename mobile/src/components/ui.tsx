@@ -100,9 +100,9 @@ export function ErrorBox({ message, onRetry }: { message: string; onRetry?: () =
   return (
     <View style={styles.empty}>
       <Ionicons name="cloud-offline-outline" size={52} color={colors.muted} />
-      <Text style={styles.emptyTitle}>Kuch masla aa gaya</Text>
+      <Text style={styles.emptyTitle}>Something went wrong</Text>
       <Text style={styles.emptyText}>{message}</Text>
-      {onRetry && <Button title="Dobara koshish karein" onPress={onRetry} style={{ marginTop: 16 }} />}
+      {onRetry && <Button title="Try again" onPress={onRetry} style={{ marginTop: 16 }} />}
     </View>
   );
 }

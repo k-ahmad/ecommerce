@@ -1,3 +1,4 @@
+
 import { useCategories, useProducts, useWishlist } from "../data/hooks";
 
 import "../App.css";
@@ -25,7 +26,7 @@ function Home({ addToCart }) {
   const categories = useCategories();
   const [selectedCategory, setSelectedCategory] = useState("All");
 
-  // WISHLIST (server par save hoti hai)
+  // WISHLIST (saved on the server)
   const { wishlist, handleWishlist } = useWishlist();
 
   const filteredProducts = products.filter((product) => {

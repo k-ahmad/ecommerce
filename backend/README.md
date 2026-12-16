@@ -1,24 +1,24 @@
 # NovaStore Backend (Flask + MongoDB)
 
-Yeh aap ki website aur mobile app dono ka "dimaagh" hai. Saara data (products, users, orders) ab MongoDB database mein save hoga, browser mein nahi.
+This is the "brain" of both your website and your mobile app. All data (products, users, orders) is saved in the MongoDB database, not in the browser.
 
-## Files kya karti hain
+## What each file does
 
-| File | Kaam |
+| File | Purpose |
 |---|---|
-| `app.py` | Server shuru karta hai |
-| `config.py` | Settings (`.env` file se parhta hai) |
+| `app.py` | Starts the server |
+| `config.py` | Settings (read from the `.env` file) |
 | `extensions.py` | MongoDB connection |
-| `utils.py` | Helper functions, login/admin check |
-| `mailer.py` | Password reset ki email |
+| `utils.py` | Helper functions, login/admin checks |
+| `mailer.py` | Password reset email |
 | `routes/auth.py` | Register, login, profile, forgot password |
-| `routes/products.py` | Products aur categories |
-| `routes/orders.py` | Orders aur coupons |
+| `routes/products.py` | Products and categories |
+| `routes/orders.py` | Orders and coupons |
 | `routes/store.py` | Reviews, wishlist, contact, admin stats/customers |
-| `seed.py` | Database mein shuru ka data daalta hai |
-| `tests/test_api.py` | Automatic tests |
+| `seed.py` | Adds the starting data to the database |
+| `tests/test_api.py` | Automated tests |
 
-## Chalane ka tareeqa (Windows)
+## How to run it (Windows)
 
 ```bash
 cd backend
@@ -28,25 +28,25 @@ pip install -r requirements.txt
 copy .env.example .env
 ```
 
-Ab `.env` file kholein aur yeh likhein:
-- `MONGO_URI`: apne computer par MongoDB ho to `mongodb://localhost:27017`, warna MongoDB Atlas ka link
-- `ADMIN_EMAIL` aur `ADMIN_PASSWORD`: apna admin login
-- `SECRET_KEY` aur `JWT_SECRET_KEY`: lambi random strings
+Now open the `.env` file and fill in:
+- `MONGO_URI`: `mongodb://localhost:27017` if MongoDB is on your computer, otherwise your MongoDB Atlas link
+- `ADMIN_EMAIL` and `ADMIN_PASSWORD`: your admin login
+- `SECRET_KEY` and `JWT_SECRET_KEY`: long random strings
 
-Phir:
+Then:
 
 ```bash
-python seed.py      # ek baar: products, categories, coupons aur admin banata hai
-python app.py       # server chal jayega: http://localhost:5000
+python seed.py      # once: creates products, categories, coupons and the admin
+python app.py       # the server starts at http://localhost:5000
 ```
 
-Check karne ke liye browser mein kholein: http://localhost:5000/api/health
+To check it, open http://localhost:5000/api/health in your browser.
 
-Tests chalane ke liye: `pytest -q`
+To run the tests: `pytest -q`
 
-## Login kaise kaam karta hai
+## How login works
 
-Login/register par server ek **token** deta hai. Frontend har request ke saath yeh header bhejta hai:
+On login/register the server returns a **token**. The frontend sends this header with every request:
 
 ```
 Authorization: Bearer <token>
@@ -59,7 +59,7 @@ Authorization: Bearer <token>
 - `POST /api/auth/login`: `{email, password}`
 - `GET /api/auth/me`, `PUT /api/auth/me` 🔒
 - `PUT /api/auth/change-password` 🔒: `{currentPassword, newPassword}`
-- `POST /api/auth/forgot-password`: `{email}` (code email par jata hai)
+- `POST /api/auth/forgot-password`: `{email}` (the code is sent by email)
 - `POST /api/auth/reset-password`: `{email, code, newPassword}`
 
 **Products & Categories**
@@ -73,7 +73,7 @@ Authorization: Bearer <token>
 **Orders & Coupons**
 - `POST /api/orders` 🔒: `{customer: {name, phone, city, address}, items: [{productId, quantity}], couponCode}`
 - `GET /api/orders/my` 🔒, `GET /api/orders/:id` 🔒
-- `POST /api/orders/:id/cancel` 🔒 (sirf Pending order)
+- `POST /api/orders/:id/cancel` 🔒 (Pending orders only)
 - `POST /api/coupons/validate`: `{code, subtotal}`
 - `GET/POST /api/coupons`, `PUT/DELETE /api/coupons/:id` 👑
 - `GET /api/admin/orders?status=` 👑
@@ -90,13 +90,13 @@ Authorization: Bearer <token>
 - `GET /api/admin/users` 👑, `PUT /api/admin/users/:id/block` 👑
 - `GET /api/admin/messages` 👑
 
-🔒 = login zaroori   👑 = sirf admin
+🔒 = login required   👑 = admin only
 
-## Security ki baatein jo is backend mein hain
+## Security features of this backend
 
-- Password **bcrypt** se encrypt hota hai, asal password kahin save nahi hota
-- Admin password code mein nahi, `.env` mein hai
-- Order ki qeemat server database se calculate karta hai, frontend ki bheji hui qeemat nahi maanta
-- Stock check aur stock kam karna ek saath hota hai, is liye do log aakhri piece ek saath nahi khareed sakte
-- Order cancel ho to stock wapas aata hai, aur sirf ek baar
-- Blocked user login nahi kar sakta
+- Passwords are hashed with **bcrypt**; the real password is never stored
+- The admin password is not in the code, it is in `.env`
+- Order prices are calculated by the server from the database; the price sent by the frontend is ignored
+- Stock check and stock reduction happen together, so two people cannot buy the last piece at the same time
+- When an order is cancelled the stock is restored, and only once
+- A blocked user cannot login

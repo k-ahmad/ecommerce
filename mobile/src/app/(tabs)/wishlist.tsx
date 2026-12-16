@@ -23,8 +23,8 @@ export default function Wishlist() {
     return (
       <Empty
         icon="heart-outline"
-        title="Login karein"
-        text="Wishlist dekhne ke liye pehle login karein."
+        title="Please login"
+        text="Login first to see your wishlist."
         action={<Button title="Login" onPress={() => router.push('/login')} style={{ marginTop: 14, alignSelf: 'stretch' }} />}
       />
     );
@@ -46,8 +46,8 @@ export default function Wishlist() {
       ListEmptyComponent={
         <Empty
           icon="heart-outline"
-          title="Wishlist khali hai"
-          text="Pasandida products par dil ka nishan dabayein."
+          title="Your wishlist is empty"
+          text="Tap the heart on products you like."
           action={<Button title="Shop Now" onPress={() => router.push('/shop')} style={{ marginTop: 14 }} />}
         />
       }

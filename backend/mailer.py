@@ -1,4 +1,4 @@
-"""Email bhejne ka simple helper (password reset code ke liye)."""
+"""Simple email helper (for the password reset code)."""
 
 import smtplib
 from email.message import EmailMessage
@@ -10,7 +10,7 @@ def send_email(to, subject, body):
     cfg = current_app.config
 
     if not cfg.get("SMTP_HOST"):
-        # SMTP set nahi hai: development mein code log mein dikha do
+        # SMTP is not set: in development, show the code in the log
         current_app.logger.warning(
             "SMTP not configured. Email to %s | %s\n%s", to, subject, body
         )

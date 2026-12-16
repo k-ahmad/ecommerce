@@ -6,7 +6,7 @@ import { colors } from '@/constants/theme';
 export default function AdminLayout() {
   const { user } = useAuth();
 
-  // Sirf admin andar aa sakta hai
+  // Only admins can enter
   if (!user) return <Redirect href="/login" />;
   if (user.role !== 'admin') return <Redirect href="/" />;
 

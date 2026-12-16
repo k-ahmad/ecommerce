@@ -3,8 +3,8 @@ import { useState } from "react";
 import { Eye, EyeOff } from "lucide-react";
 import { forgotPassword, resetPassword } from "../data/authStore";
 
-// Step 1: email do -> server 6 digit code email karta hai
-// Step 2: code + naya password -> server password badal deta hai
+// Step 1: enter email -> the server emails a 6-digit code
+// Step 2: code + new password -> the server changes the password
 export default function ForgotPassword() {
   const navigate = useNavigate();
 

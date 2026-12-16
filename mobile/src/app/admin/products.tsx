@@ -24,7 +24,7 @@ export default function AdminProducts() {
   );
 
   function remove(p: Product) {
-    Alert.alert('Delete product?', `"${p.name}" hamesha ke liye hat jaye ga.`, [
+    Alert.alert('Delete product?', `"${p.name}" will be deleted permanently.`, [
       { text: 'Cancel', style: 'cancel' },
       {
         text: 'Delete',
@@ -34,7 +34,7 @@ export default function AdminProducts() {
             await api(`/products/${p.id}`, { method: 'DELETE' });
             setData((cur) => (cur ? cur.filter((x) => x.id !== p.id) : cur));
           } catch (e: any) {
-            Alert.alert('Delete nahi hua', e.message);
+            Alert.alert('Could not delete', e.message);
           }
         },
       },
@@ -62,7 +62,7 @@ export default function AdminProducts() {
         contentContainerStyle={{ padding: 16, paddingTop: 4, gap: 10, flexGrow: 1 }}
         refreshControl={<RefreshControl refreshing={refreshing} tintColor={colors.primary}
           onRefresh={async () => { setRefreshing(true); await reload(); setRefreshing(false); }} />}
-        ListEmptyComponent={<Empty icon="cube-outline" title="Koi product nahi" />}
+        ListEmptyComponent={<Empty icon="cube-outline" title="No products" />}
         renderItem={({ item: p }) => (
           <View style={styles.card}>
             {p.image ? <Image source={{ uri: p.image }} style={styles.img} contentFit="cover" /> : <View style={[styles.img, { backgroundColor: colors.surface2 }]} />}

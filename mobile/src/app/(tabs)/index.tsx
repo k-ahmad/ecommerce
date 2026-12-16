@@ -140,7 +140,7 @@ export default function Home() {
             <ProductCard product={item} />
           </View>
         )}
-        ListEmptyComponent={<Text style={styles.none}>Is category mein abhi koi product nahi.</Text>}
+        ListEmptyComponent={<Text style={styles.none}>No products in this category yet.</Text>}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.primary} />}
       />
     </SafeAreaView>

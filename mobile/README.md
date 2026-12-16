@@ -1,42 +1,42 @@
 # NovaStore Mobile App (Expo / React Native)
 
-Yeh app live backend (`https://novastore-api.vercel.app/api`) se judi hui hai.
-Customer aur Admin dono screens is mein hain.
+This app is connected to the live backend (`https://novastore-api.vercel.app/api`).
+It contains both the Customer and the Admin screens.
 
-## Apne Mac par chalane ka tareeqa
+## Running it on your Mac
 
-1. Phone mein **Expo Go** app install karein (Google Play se).
-2. Mac ke terminal mein:
+1. Install the **Expo Go** app on your phone (from Google Play).
+2. In the Mac terminal:
    ```bash
    cd mobile
    npm install
    npx expo start
    ```
-3. Terminal mein QR code aayega. Expo Go kholein aur **Scan QR code** se scan karein.
-   (Phone aur Mac ek hi WiFi par hone chahiye.)
-4. Agar connect na ho: `npx expo start --tunnel` chalayein.
+3. A QR code appears in the terminal. Open Expo Go and use **Scan QR code**.
+   (Your phone and Mac must be on the same WiFi.)
+4. If it won't connect, run `npx expo start --tunnel`.
 
-## Backend ka address badalna
+## Changing the backend address
 
-Default live server hai. Apna local backend istemal karna ho to `mobile/.env` banayein:
+By default the live server is used. To use your own local backend, create `mobile/.env`:
 
 ```
 EXPO_PUBLIC_API_URL=http://192.168.X.X:5002/api
 ```
 
-(`192.168.X.X` aap ke Mac ka IP hai, `localhost` phone par kaam nahi karta.)
+(`192.168.X.X` is your Mac's IP address; `localhost` does not work on a phone.)
 
-## Folder
+## Folders
 
-- `src/app/` — screens (har file ek screen hai)
+- `src/app/` — screens (each file is one screen)
   - `(tabs)/` Home, Shop, Wishlist, Cart, Account
   - `product/[id]`, `checkout`, `orders/`, `login`, `register`, `forgot-password`, `contact`
   - `admin/` Dashboard, Orders, Products, Categories, Coupons, Customers, Messages
-- `src/context/` login, cart (har user ka alag), wishlist
-- `src/lib/api.ts` backend se baat karne ka code
-- `src/constants/theme.ts` rang
+- `src/context/` login, cart (separate for each user), wishlist
+- `src/lib/api.ts` code that talks to the backend
+- `src/constants/theme.ts` colours
 
-## Aage: APK banana (baad mein)
+## Next: building the APK (later)
 
 ```bash
 npx eas-cli@latest login

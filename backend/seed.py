@@ -1,9 +1,9 @@
 """
-Database mein shuru ka data daalo: categories, products, coupons aur admin.
+Seed the database with starting data: categories, products, coupons and the admin.
 
-Chalane ke liye:   python seed.py
-Admin ka email/password .env file se aata hai (ADMIN_EMAIL, ADMIN_PASSWORD).
-Dobara chalane se purana data duplicate nahi hota.
+To run:   python seed.py
+The admin email/password come from the .env file (ADMIN_EMAIL, ADMIN_PASSWORD).
+Running it again does not duplicate existing data.
 """
 
 import json
@@ -45,7 +45,7 @@ def seed(db, admin_email=None, admin_password=None):
             "badge": p.get("badge", ""),
             "image": p.get("image", ""),
             "description": p.get("description", ""),
-            "rating": 0,  # asli rating sirf customer reviews se banti hai
+            "rating": 0,  # real ratings come only from customer reviews
             "reviewCount": 0,
             "created_at": now(),
             "updated_at": now(),
@@ -84,4 +84,4 @@ if __name__ == "__main__":
 
         print(f"Done. {count} new products added.")
         if not os.getenv("ADMIN_EMAIL"):
-            print("Note: ADMIN_EMAIL / ADMIN_PASSWORD .env mein nahi hain, admin nahi bana.")
+            print("Note: ADMIN_EMAIL / ADMIN_PASSWORD are not set in .env, so no admin was created.")

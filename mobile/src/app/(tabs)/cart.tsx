@@ -18,8 +18,8 @@ export default function Cart() {
     return (
       <Empty
         icon="bag-outline"
-        title="Login karein"
-        text="Apna cart dekhne ya cart mein cheezein daalne ke liye pehle login karein."
+        title="Please login"
+        text="Login first to view your cart or add items to it."
         action={<Button title="Login" onPress={() => router.push('/login')} style={{ marginTop: 14, alignSelf: 'stretch' }} />}
       />
     );
@@ -30,7 +30,7 @@ export default function Cart() {
       <Empty
         icon="bag-outline"
         title="Your cart is empty"
-        text="Products add karein aur yahan dekhein."
+        text="Add products and they will show up here."
         action={<Button title="Shop Now" onPress={() => router.push('/shop')} style={{ marginTop: 14 }} />}
       />
     );
@@ -86,7 +86,7 @@ export default function Cart() {
             <Pressable
               hitSlop={10}
               onPress={() =>
-                Alert.alert('Remove?', `${item.name} cart se hata dein?`, [
+                Alert.alert('Remove?', `Remove ${item.name} from your cart?`, [
                   { text: 'Cancel', style: 'cancel' },
                   { text: 'Remove', style: 'destructive', onPress: () => cart.remove(item.id) },
                 ])

@@ -19,7 +19,7 @@ export default function Coupons() {
   const set = (k: keyof typeof f) => (v: string) => setF((c) => ({ ...c, [k]: v }));
 
   async function add() {
-    if (!f.code.trim() || !f.value.trim()) return Alert.alert('Code aur value likhein');
+    if (!f.code.trim() || !f.value.trim()) return Alert.alert('Please enter a code and a value');
     setSaving(true);
     try {
       await api('/coupons', {
@@ -36,7 +36,7 @@ export default function Coupons() {
       setF({ code: '', value: '', minOrder: '', expiry: '' });
       await reload();
     } catch (e: any) {
-      Alert.alert('Coupon nahi bana', e.message);
+      Alert.alert('Could not create coupon', e.message);
     } finally {
       setSaving(false);
     }
@@ -96,7 +96,7 @@ export default function Coupons() {
           <Button title="Add Coupon" icon="add" onPress={add} loading={saving} />
         </View>
       }
-      ListEmptyComponent={<Empty icon="pricetag-outline" title="Koi coupon nahi" />}
+      ListEmptyComponent={<Empty icon="pricetag-outline" title="No coupons" />}
       renderItem={({ item: c }) => (
         <View style={styles.card}>
           <View style={{ flex: 1, gap: 2 }}>

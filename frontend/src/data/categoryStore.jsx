@@ -2,7 +2,7 @@ import { apiData } from "../api/client";
 
 let cache = null;
 
-// Har category: { id, name, icon, productCount }
+// Each category: { id, name, icon, productCount }
 export async function fetchCategories({ force = false } = {}) {
   if (cache && !force) return cache;
   cache = await apiData("/categories");

@@ -1,8 +1,8 @@
 import { apiData } from "../api/client";
 
 /**
- * Coupon server par check hota hai.
- * Wapas: { valid: true, coupon: {code,type,value}, discount }  ya  { valid: false, error }
+ * Coupons are validated on the server.
+ * Returns: { valid: true, coupon: {code,type,value}, discount }  or  { valid: false, error }
  */
 export async function validateCoupon(code, subtotal) {
   const normalized = String(code || "").trim().toUpperCase();

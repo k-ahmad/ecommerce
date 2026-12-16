@@ -1,4 +1,4 @@
-"""Register, login, profile aur forgot password."""
+"""Register, login, profile and forgot password."""
 
 import secrets
 from datetime import timedelta
@@ -125,7 +125,7 @@ def forgot_password():
     email = clean_email(data.get("email"))
     user = get_db().users.find_one({"email": email})
 
-    # Security: email registered ho ya na ho, jawab ek jaisa do
+    # Security: give the same answer whether or not the email is registered
     if user and not user.get("is_blocked"):
         code = f"{secrets.randbelow(1_000_000):06d}"
         minutes = current_app.config["RESET_CODE_MINUTES"]

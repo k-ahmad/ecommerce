@@ -73,7 +73,7 @@ export default function Orders() {
     }
   }
 
-  // Invoice ke liye HTML special characters safe karta hai
+  // Escapes HTML special characters for the invoice
   function escapeHTML(value) {
     return String(value ?? "").replace(/[&<>"']/g, (char) => {
       const entities = {

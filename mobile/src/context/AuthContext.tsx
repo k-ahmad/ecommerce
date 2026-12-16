@@ -32,7 +32,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const session = await loadSession();
       if (session.token && session.user) {
         setUser(session.user);
-        // Server se taaza data (blocked ho to 401/403 par logout ho jata hai)
+        // Fresh data from the server (a blocked user is logged out on 401/403)
         try {
           const { data } = await api<User>('/auth/me');
           await saveUser(data);

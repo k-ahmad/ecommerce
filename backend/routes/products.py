@@ -1,4 +1,4 @@
-"""Products aur categories ki APIs."""
+"""Products and categories APIs."""
 
 import re
 
@@ -29,7 +29,7 @@ def positive_int(value, default):
 
 
 def product_from_body(data, partial=False):
-    """Admin ke bheje hue data ko check karke saaf product banao."""
+    """Validate the data sent by the admin and build a clean product."""
     if not partial:
         require_fields(data, "name", "category", "price", "stock")
 
@@ -238,7 +238,7 @@ def update_category(admin, category_id):
     except DuplicateKeyError:
         raise ApiError("This category already exists.", 409)
 
-    # Category ka naam badla to us ke products bhi update karo
+    # If the category was renamed, update its products too
     if updates.get("name") and updates["name"] != old["name"]:
         db.products.update_many({"category": old["name"]}, {"$set": {"category": updates["name"]}})
 

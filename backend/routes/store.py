@@ -1,4 +1,4 @@
-"""Reviews, wishlist, contact messages aur admin ke customers/stats."""
+"""Reviews, wishlist, contact messages and admin customers/stats."""
 
 from flask import Blueprint
 from pymongo import DESCENDING
@@ -16,7 +16,7 @@ bp = Blueprint("store", __name__, url_prefix="/api")
 # ---------------- REVIEWS ----------------
 
 def refresh_rating(product_id):
-    """Product ki average rating dobara calculate karo."""
+    """Recalculate the product's average rating."""
     db = get_db()
     rows = list(db.reviews.aggregate([
         {"$match": {"product_id": product_id}},
@@ -178,7 +178,7 @@ def stats(admin):
         "pendingOrders": by_status.get("Pending", {}).get("count", 0),
         "deliveredOrders": by_status.get("Delivered", {}).get("count", 0),
         "cancelledOrders": by_status.get("Cancelled", {}).get("count", 0),
-        # Sirf delivered orders ko sale maana jata hai
+        # Only delivered orders count as sales
         "totalSales": by_status.get("Delivered", {}).get("sales", 0),
         "totalProducts": db.products.count_documents({}),
         "lowStockProducts": db.products.count_documents({"stock": {"$lte": 5}}),

@@ -1,6 +1,6 @@
 """
-App settings. Saari secret cheezein .env file se aati hain,
-code ke andar koi password nahi likha jata.
+App settings. All secrets come from the .env file,
+no password is written inside the code.
 """
 
 import os
@@ -16,7 +16,7 @@ class Config:
     SECRET_KEY = os.getenv("SECRET_KEY", "change-me-in-production")
     DEBUG = os.getenv("FLASK_DEBUG", "0") == "1"
 
-    # MongoDB (local: mongodb://localhost:27017, online: MongoDB Atlas ka link)
+    # MongoDB (local: mongodb://localhost:27017, online: MongoDB Atlas link)
     MONGO_URI = os.getenv("MONGO_URI", "mongodb://localhost:27017")
     MONGO_DB_NAME = os.getenv("MONGO_DB_NAME", "novastore")
 
@@ -26,7 +26,7 @@ class Config:
         days=int(os.getenv("JWT_EXPIRES_DAYS", "7"))
     )
 
-    # Kaun se frontend backend ko call kar sakte hain (comma se alag karein)
+    # Which frontends may call this backend (comma-separated)
     CORS_ORIGINS = [
         origin.strip()
         for origin in os.getenv(
@@ -39,7 +39,7 @@ class Config:
     FREE_DELIVERY_ABOVE = int(os.getenv("FREE_DELIVERY_ABOVE", "5000"))
     DELIVERY_FEE = int(os.getenv("DELIVERY_FEE", "250"))
 
-    # Password reset email (SMTP). Khali ho to code sirf server log mein dikhega.
+    # Password reset email (SMTP). If empty, the code is only shown in the server log.
     SMTP_HOST = os.getenv("SMTP_HOST", "")
     SMTP_PORT = int(os.getenv("SMTP_PORT", "587"))
     SMTP_USER = os.getenv("SMTP_USER", "")

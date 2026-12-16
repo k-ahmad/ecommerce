@@ -42,7 +42,7 @@ export default function Customers() {
       contentContainerStyle={{ padding: 16, gap: 10, flexGrow: 1 }}
       refreshControl={<RefreshControl refreshing={refreshing} tintColor={colors.primary}
         onRefresh={async () => { setRefreshing(true); await reload(); setRefreshing(false); }} />}
-      ListEmptyComponent={<Empty icon="people-outline" title="Abhi koi customer nahi" />}
+      ListEmptyComponent={<Empty icon="people-outline" title="No customers yet" />}
       renderItem={({ item: u }) => (
         <View style={styles.card}>
           <View style={{ flex: 1, gap: 2 }}>

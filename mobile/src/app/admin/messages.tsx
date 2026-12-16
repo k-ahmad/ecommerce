@@ -24,7 +24,7 @@ export default function Messages() {
       contentContainerStyle={{ padding: 16, gap: 12, flexGrow: 1 }}
       refreshControl={<RefreshControl refreshing={refreshing} tintColor={colors.primary}
         onRefresh={async () => { setRefreshing(true); await reload(); setRefreshing(false); }} />}
-      ListEmptyComponent={<Empty icon="mail-outline" title="Koi message nahi" />}
+      ListEmptyComponent={<Empty icon="mail-outline" title="No messages" />}
       renderItem={({ item: m }) => (
         <View style={styles.card}>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
