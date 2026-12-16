@@ -4,6 +4,7 @@ import { useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { api } from '@/lib/api';
+import { useAuth } from '@/context/AuthContext';
 import type { Category, Product } from '@/lib/types';
 import { useFetch } from '@/lib/useFetch';
 import { ProductCard } from '@/components/ProductCard';
@@ -12,6 +13,7 @@ import { colors, FREE_DELIVERY_ABOVE, radius } from '@/constants/theme';
 
 export default function Home() {
   const router = useRouter();
+  const { user } = useAuth();
   const [active, setActive] = useState('All');
   const [refreshing, setRefreshing] = useState(false);
 
@@ -42,9 +44,17 @@ export default function Home() {
         <Text style={styles.brand}>
           NOVA<Text style={{ color: colors.primary }}>STORE.</Text>
         </Text>
-        <Pressable onPress={() => router.push('/contact')} hitSlop={10}>
-          <Ionicons name="chatbubble-ellipses-outline" size={24} color="#fff" />
-        </Pressable>
+        <View style={styles.topRight}>
+          {!user && (
+            <Pressable onPress={() => router.push('/login')} style={styles.loginBtn} hitSlop={6}>
+              <Ionicons name="log-in-outline" size={16} color={colors.primaryText} />
+              <Text style={styles.loginText}>Login</Text>
+            </Pressable>
+          )}
+          <Pressable onPress={() => router.push('/contact')} hitSlop={10}>
+            <Ionicons name="chatbubble-ellipses-outline" size={24} color="#fff" />
+          </Pressable>
+        </View>
       </View>
 
       <View style={styles.hero}>
@@ -138,6 +148,9 @@ export default function Home() {
 }
 
 const styles = StyleSheet.create({
+  topRight: { flexDirection: 'row', alignItems: 'center', gap: 14 },
+  loginBtn: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: colors.primary, paddingHorizontal: 14, paddingVertical: 7, borderRadius: 999 },
+  loginText: { color: colors.primaryText, fontWeight: '800', fontSize: 13 },
   topBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingVertical: 12 },
   brand: { color: '#fff', fontSize: 24, fontWeight: '900' },
   hero: { marginHorizontal: 16, padding: 20, borderRadius: radius.lg, backgroundColor: colors.surface, borderColor: colors.border, borderWidth: 1 },
