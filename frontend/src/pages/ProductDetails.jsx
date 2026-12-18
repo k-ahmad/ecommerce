@@ -1,4 +1,5 @@
 
+import { addRecentlyViewed } from "../data/recentStore";
 import { useParams, Link, useNavigate } from "react-router-dom";
 import { useEffect, useState } from "react";
 
@@ -36,6 +37,11 @@ export default function ProductDetails({ addToCart }) {
 
   const loggedIn = isLoggedIn();
   const reviewName = loggedIn ? getCurrentUser()?.name || "" : "";
+
+  // Remember this product for the "Recently Viewed" section on Home
+  useEffect(() => {
+    addRecentlyViewed(id);
+  }, [id]);
 
   // Load reviews from the server
   useEffect(() => {

@@ -1,13 +1,15 @@
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useRef, useState } from 'react';
 import { FlatList, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { useRouter } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { api } from '@/lib/api';
 import { useAuth } from '@/context/AuthContext';
-import type { Category, Product } from '@/lib/types';
+import type { Category, Coupon, Product } from '@/lib/types';
+import { getRecentIds } from '@/lib/recent';
 import { useFetch } from '@/lib/useFetch';
 import { ProductCard } from '@/components/ProductCard';
+import { CouponsRow, DealsRow, PromoBanners, RecentRow } from '@/components/HomeSections';
 import { Button, ErrorBox, Loading, SectionTitle } from '@/components/ui';
 import { colors, FREE_DELIVERY_ABOVE, radius } from '@/constants/theme';
 
@@ -16,13 +18,24 @@ export default function Home() {
   const { user } = useAuth();
   const [active, setActive] = useState('All');
   const [refreshing, setRefreshing] = useState(false);
+  const [recentIds, setRecentIds] = useState<string[]>([]);
+  const listRef = useRef<FlatList<Product>>(null);
+  const y = useRef({ deals: 0, coupons: 0 });
+
+  // Refresh "Recently Viewed" every time the Home tab comes into view
+  useFocusEffect(
+    useCallback(() => {
+      getRecentIds().then(setRecentIds);
+    }, []),
+  );
 
   const { data, loading, error, retry, reload } = useFetch(async () => {
-    const [p, c] = await Promise.all([
+    const [p, c, k] = await Promise.all([
       api<Product[]>('/products', { params: { limit: 500 } }),
       api<Category[]>('/categories'),
+      api<Coupon[]>('/coupons/active').catch(() => ({ data: [] as Coupon[] })),
     ]);
-    return { products: p.data, categories: c.data };
+    return { products: p.data, categories: c.data, coupons: k.data };
   });
 
   const onRefresh = useCallback(async () => {
@@ -36,6 +49,7 @@ export default function Home() {
 
   const products = data?.products ?? [];
   const categories = data?.categories ?? [];
+  const coupons = data?.coupons ?? [];
   const featured = (active === 'All' ? products : products.filter((p) => p.category === active)).slice(0, 8);
 
   const Header = (
@@ -97,7 +111,14 @@ export default function Home() {
         ))}
       </View>
 
-      <View style={{ paddingHorizontal: 16, marginTop: 8 }}>
+      <PromoBanners
+        products={products}
+        coupons={coupons}
+        onDeals={() => listRef.current?.scrollToOffset({ offset: y.current.deals, animated: true })}
+        onCoupons={() => listRef.current?.scrollToOffset({ offset: y.current.coupons, animated: true })}
+      />
+
+      <View style={{ paddingHorizontal: 16, marginTop: 22 }}>
         <SectionTitle eyebrow="EXPLORE OUR STORE" title="Shop by Category" />
       </View>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.cats}>
@@ -112,7 +133,14 @@ export default function Home() {
         })}
       </ScrollView>
 
-      <View style={{ paddingHorizontal: 16, marginTop: 20 }}>
+      <View onLayout={(e) => { y.current.deals = e.nativeEvent.layout.y; }}>
+        <DealsRow products={products} />
+      </View>
+      <View onLayout={(e) => { y.current.coupons = e.nativeEvent.layout.y; }}>
+        <CouponsRow coupons={coupons} />
+      </View>
+
+      <View style={{ paddingHorizontal: 16, marginTop: 22 }}>
         <SectionTitle
           eyebrow="TOP PICKS"
           title="Featured Products"
@@ -129,6 +157,7 @@ export default function Home() {
   return (
     <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: colors.bg }}>
       <FlatList
+        ref={listRef}
         data={featured}
         keyExtractor={(p) => p.id}
         numColumns={2}
@@ -141,6 +170,7 @@ export default function Home() {
           </View>
         )}
         ListEmptyComponent={<Text style={styles.none}>No products in this category yet.</Text>}
+        ListFooterComponent={<RecentRow products={products} ids={recentIds} />}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.primary} />}
       />
     </SafeAreaView>

@@ -147,6 +147,24 @@ def test_coupon_and_delivery(client):
     assert o["total"] == p["price"] - o["discount"]
 
 
+def test_active_coupons_are_public_and_hide_inactive_or_expired(client):
+    # No login needed
+    r = client.get("/api/coupons/active")
+    assert r.status_code == 200
+    codes = {c["code"] for c in r.json["data"]}
+    assert {"NOVA10", "SAVE500"} <= codes
+    # Only safe fields are exposed
+    assert set(r.json["data"][0]) == {"code", "type", "value", "minOrder", "expiry"}
+
+    h = login(client, *ADMIN)
+    coupons = client.get("/api/coupons", headers=h).json["data"]
+    nova = next(c for c in coupons if c["code"] == "NOVA10")
+    save = next(c for c in coupons if c["code"] == "SAVE500")
+    client.put(f"/api/coupons/{nova['id']}", headers=h, json={"active": False})
+    client.put(f"/api/coupons/{save['id']}", headers=h, json={"expiry": "2000-01-01"})
+    assert client.get("/api/coupons/active").json["data"] == []
+
+
 def test_cancel_restores_stock_once(client):
     h = register(client)
     admin = login(client, *ADMIN)

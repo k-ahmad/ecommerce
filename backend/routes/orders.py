@@ -106,6 +106,24 @@ def validate_coupon():
     })
 
 
+@bp.get("/coupons/active")
+def active_coupons():
+    """Public list of coupons customers can use right now (for the Home page)."""
+    today = now().date().isoformat()
+    result = []
+    for c in get_db().coupons.find({"active": True}).sort("created_at", DESCENDING):
+        if c.get("expiry") and c["expiry"] < today:
+            continue
+        result.append({
+            "code": c["code"],
+            "type": c["type"],
+            "value": c["value"],
+            "minOrder": c.get("minOrder", 0) or 0,
+            "expiry": c.get("expiry"),
+        })
+    return ok(result)
+
+
 @bp.get("/coupons")
 @admin_required
 def list_coupons(admin):

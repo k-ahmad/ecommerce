@@ -52,3 +52,11 @@ export type Review = {
   comment: string;
   created_at: string;
 };
+
+export type Coupon = {
+  code: string;
+  type: 'percentage' | 'fixed';
+  value: number;
+  minOrder: number;
+  expiry?: string | null;
+};

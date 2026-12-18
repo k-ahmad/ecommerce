@@ -1,8 +1,17 @@
 
 import { useCategories, useProducts, useWishlist } from "../data/hooks";
+import { fetchActiveCoupons } from "../data/couponStore";
+import { getRecentlyViewedIds } from "../data/recentStore";
+import { discountPercent } from "../data/pricing";
+import {
+  CouponsSection,
+  DealsSection,
+  PromoBanners,
+  RecentlyViewed,
+} from "../components/HomeSections";
 
 import "../App.css";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import { Link } from "react-router-dom";
 
@@ -28,6 +37,20 @@ function Home({ addToCart }) {
 
   // WISHLIST (saved on the server)
   const { wishlist, handleWishlist } = useWishlist();
+
+  // Coupons customers can use right now, and recently viewed products
+  const [coupons, setCoupons] = useState([]);
+  const [recentIds] = useState(getRecentlyViewedIds);
+
+  useEffect(() => {
+    let alive = true;
+    fetchActiveCoupons()
+      .then((items) => alive && setCoupons(items))
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, []);
 
   const filteredProducts = products.filter((product) => {
     const matchesSearch = product.name
@@ -152,6 +175,9 @@ function Home({ addToCart }) {
         </div>
       </section>
 
+      {/* PROMO BANNERS */}
+      <PromoBanners products={products} coupons={coupons} />
+
       {/* CATEGORIES */}
       <section className="section" id="categories">
         <div className="container">
@@ -199,6 +225,17 @@ function Home({ addToCart }) {
           </div>
         </div>
       </section>
+
+      {/* HOT DEALS */}
+      <DealsSection
+        products={products}
+        addToCart={addToCart}
+        wishlist={wishlist}
+        onWishlist={handleWishlist}
+      />
+
+      {/* COUPONS */}
+      <CouponsSection coupons={coupons} />
 
       {/* PRODUCTS */}
       <section className="section products-section" id="products">
@@ -254,10 +291,14 @@ function Home({ addToCart }) {
                       <img src={product.image} alt={product.name} />
                     </Link>
 
-                    {["NEW", "SALE", "PREMIUM"].includes(product.badge) && (
-                      <span className="product-badge">
-                        {product.badge}
+                    {discountPercent(product) > 0 ? (
+                      <span className="product-badge discount-badge">
+                        -{discountPercent(product)}%
                       </span>
+                    ) : (
+                      ["NEW", "SALE", "PREMIUM"].includes(product.badge) && (
+                        <span className="product-badge">{product.badge}</span>
+                      )
                     )}
 
                     {/* WISHLIST BUTTON */}
@@ -345,6 +386,15 @@ function Home({ addToCart }) {
           )}
         </div>
       </section>
+
+      {/* RECENTLY VIEWED */}
+      <RecentlyViewed
+        products={products}
+        ids={recentIds}
+        addToCart={addToCart}
+        wishlist={wishlist}
+        onWishlist={handleWishlist}
+      />
 
       {/* ABOUT NOVA STORE */}
       <section className="home-about-section">

@@ -23,6 +23,11 @@ export async function validateCoupon(code, subtotal) {
   }
 }
 
+/** Public: coupons that customers can use right now (shown on the Home page). */
+export async function fetchActiveCoupons() {
+  return apiData("/coupons/active");
+}
+
 // ---------- ADMIN ----------
 // Coupon: { id, code, type: "percentage"|"fixed", value, minOrder, expiry: "YYYY-MM-DD"|null, active }
 

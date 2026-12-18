@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Image } from 'expo-image';
 import { Ionicons } from '@expo/vector-icons';
@@ -6,6 +6,7 @@ import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { api, money } from '@/lib/api';
 import type { Product, Review } from '@/lib/types';
 import { useFetch } from '@/lib/useFetch';
+import { addRecent } from '@/lib/recent';
 import { useAuth } from '@/context/AuthContext';
 import { useCart } from '@/context/CartContext';
 import { useWishlist } from '@/context/WishlistContext';
@@ -21,6 +22,11 @@ export default function ProductDetails() {
   const [rating, setRating] = useState(0);
   const [comment, setComment] = useState('');
   const [sending, setSending] = useState(false);
+
+  // Remember this product for "Recently Viewed" on the Home screen
+  useEffect(() => {
+    if (id) addRecent(String(id));
+  }, [id]);
 
   const { data, loading, error, retry, reload } = useFetch(async () => {
     const [p, r] = await Promise.all([

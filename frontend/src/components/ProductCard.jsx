@@ -1,6 +1,8 @@
+
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { ShoppingBag, Star, Heart, ImageOff } from "lucide-react";
+import { discountPercent } from "../data/pricing";
 
 export default function ProductCard({
   product,
@@ -9,6 +11,7 @@ export default function ProductCard({
   toggleWishlist,
 }) {
   const [imageError, setImageError] = useState(false);
+  const discount = discountPercent(product);
 
   return (
     <article className="product-card">
@@ -28,8 +31,12 @@ export default function ProductCard({
             </div>
           )}
 
-          {["NEW", "SALE", "PREMIUM"].includes(product.badge) && (
-            <span className="product-badge">{product.badge}</span>
+          {discount > 0 ? (
+            <span className="product-badge discount-badge">-{discount}%</span>
+          ) : (
+            ["NEW", "SALE", "PREMIUM"].includes(product.badge) && (
+              <span className="product-badge">{product.badge}</span>
+            )
           )}
         </Link>
 
@@ -83,6 +90,9 @@ export default function ProductCard({
             <strong>
               Rs. {Number(product.price).toLocaleString("en-PK")}
             </strong>
+            {discount > 0 && (
+              <del>Rs. {Number(product.oldPrice).toLocaleString("en-PK")}</del>
+            )}
           </div>
 
           <button

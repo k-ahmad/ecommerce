@@ -8,6 +8,7 @@ import { money } from '@/lib/api';
 import type { Product } from '@/lib/types';
 import { useCart } from '@/context/CartContext';
 import { useWishlist } from '@/context/WishlistContext';
+import { discountPercent } from '@/lib/pricing';
 
 const REAL_BADGES = ['NEW', 'SALE', 'PREMIUM'];
 
@@ -17,6 +18,7 @@ export function ProductCard({ product }: { product: Product }) {
   const wish = useWishlist();
   const liked = wish.has(product.id);
   const reviewed = Number(product.reviewCount) > 0;
+  const discount = discountPercent(product);
 
   return (
     <Pressable
@@ -31,10 +33,16 @@ export function ProductCard({ product }: { product: Product }) {
             <Ionicons name="image-outline" size={34} color={colors.muted} />
           </View>
         )}
-        {REAL_BADGES.includes(product.badge || '') && (
-          <View style={styles.badge}>
-            <Text style={styles.badgeText}>{product.badge}</Text>
+        {discount > 0 ? (
+          <View style={[styles.badge, styles.badgeSale]}>
+            <Text style={[styles.badgeText, { color: '#fff' }]}>-{discount}%</Text>
           </View>
+        ) : (
+          REAL_BADGES.includes(product.badge || '') && (
+            <View style={styles.badge}>
+              <Text style={styles.badgeText}>{product.badge}</Text>
+            </View>
+          )
         )}
         <Pressable style={styles.heart} onPress={() => wish.toggle(product.id)} hitSlop={8}>
           <Ionicons
@@ -64,7 +72,10 @@ export function ProductCard({ product }: { product: Product }) {
           )}
         </View>
         <View style={styles.bottom}>
-          <Text style={styles.price}>{money(product.price)}</Text>
+          <View>
+            <Text style={styles.price}>{money(product.price)}</Text>
+            {discount > 0 && <Text style={styles.oldPrice}>{money(product.oldPrice ?? 0)}</Text>}
+          </View>
           <Pressable
             style={[styles.add, product.stock <= 0 && { opacity: 0.4 }]}
             onPress={() => cart.add(product)}
@@ -90,6 +101,7 @@ const styles = StyleSheet.create({
     position: 'absolute', top: 10, left: 10, backgroundColor: colors.primary,
     paddingHorizontal: 9, paddingVertical: 4, borderRadius: radius.pill,
   },
+  badgeSale: { backgroundColor: colors.danger },
   badgeText: { color: colors.primaryText, fontSize: 10, fontWeight: '800' },
   heart: {
     position: 'absolute', top: 8, right: 8, width: 34, height: 34, borderRadius: 17,
@@ -107,6 +119,7 @@ const styles = StyleSheet.create({
   rating: { color: colors.muted, fontSize: 12 },
   bottom: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 6 },
   price: { color: '#fff', fontSize: 15, fontWeight: '800' },
+  oldPrice: { color: colors.muted, fontSize: 11, textDecorationLine: 'line-through', marginTop: 1 },
   add: {
     width: 36, height: 36, borderRadius: 10, backgroundColor: colors.primary,
     alignItems: 'center', justifyContent: 'center',
