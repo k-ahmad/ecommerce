@@ -148,6 +148,49 @@ def test_gallery_sizes_colors_and_order_options(client):
     assert client.get(f"/api/products/{shirt['id']}").json["data"]["stock"] == 3
 
 
+def test_order_history_and_return_requests(client):
+    admin = login(client, *ADMIN)
+    h = register(client)
+    p = first_product(client, category="Electronics")
+    order = client.post("/api/orders", headers=h, json={
+        "customer": CUSTOMER, "items": [{"productId": p["id"], "quantity": 1}]}).json["data"]
+    oid = order["id"]
+    assert [x["status"] for x in order["history"]] == ["Pending"]
+
+    # Complaint is allowed any time, return only after delivery
+    r = client.post(f"/api/orders/{oid}/requests", headers=h, json={"type": "Return", "message": "Wrong item"})
+    assert r.status_code == 409
+    r = client.post(f"/api/orders/{oid}/requests", headers=h, json={"type": "Complaint", "message": "Late delivery"})
+    assert r.status_code == 201
+    r = client.post(f"/api/orders/{oid}/requests", headers=h, json={"type": "Complaint", "message": "Again please"})
+    assert r.status_code == 409  # one open complaint at a time
+    r = client.post(f"/api/orders/{oid}/requests", headers=h, json={"type": "Complaint", "message": "x"})
+    assert r.status_code == 400
+
+    for status in ("Shipped", "Delivered"):
+        client.put(f"/api/admin/orders/{oid}/status", headers=admin, json={"status": status})
+    order = client.get(f"/api/orders/{oid}", headers=h).json["data"]
+    assert [x["status"] for x in order["history"]] == ["Pending", "Shipped", "Delivered"]
+
+    r = client.post(f"/api/orders/{oid}/requests", headers=h, json={"type": "Return", "message": "Wrong item"})
+    assert r.status_code == 201
+
+    # Other customers cannot create or read requests for this order
+    other = register(client, email="sara@test.com")
+    assert client.post(f"/api/orders/{oid}/requests", headers=other, json={"type": "Complaint", "message": "hello"}).status_code == 404
+    assert client.get(f"/api/orders/{oid}/requests", headers=other).status_code == 404
+    assert client.get("/api/admin/requests", headers=h).status_code == 403
+
+    rows = client.get("/api/admin/requests", headers=admin).json["data"]
+    assert len(rows) == 2
+    ret = next(x for x in rows if x["type"] == "Return")
+    r = client.put(f"/api/admin/requests/{ret['id']}", headers=admin, json={"status": "Resolved", "reply": "Pickup tomorrow"})
+    assert r.json["data"]["status"] == "Resolved"
+    mine = client.get(f"/api/orders/{oid}/requests", headers=h).json["data"]
+    assert any(x["reply"] == "Pickup tomorrow" for x in mine)
+    assert client.get("/api/admin/stats", headers=admin).json["data"]["openRequests"] == 1
+
+
 def test_order_uses_server_price_and_reduces_stock(client):
     h = register(client)
     p = first_product(client, category="Electronics")

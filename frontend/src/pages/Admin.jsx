@@ -1,5 +1,6 @@
 import SalesReports from "../components/SalesReports";
 import CouponManagement from "../components/CouponManagement";
+import RequestsManagement from "../components/RequestsManagement";
 import { useEffect, useMemo, useState } from "react";
 import {
   Package,
@@ -538,6 +539,10 @@ export default function Admin() {
 
       {/* COUPON MANAGEMENT */}
       <CouponManagement />
+
+      {/* RETURNS AND COMPLAINTS */}
+      <RequestsManagement />
+
       {/* STOCK ALERTS */}
       <div className="admin-orders">
         <div className="admin-section-heading">

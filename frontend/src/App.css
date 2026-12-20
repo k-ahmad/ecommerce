@@ -5315,3 +5315,38 @@ select:-webkit-autofill {
 .pd-whatsapp:hover { filter: brightness(1.06); }
 
 .item-options { display: block; color: var(--muted, #9a9aa5); margin: 2px 0 6px; }
+
+
+/* ---------- Order tracking dates, returns and complaints ---------- */
+.tracking-step small { display: block; margin-top: 4px; font-size: 11px; color: var(--muted, #9a9aa5); }
+
+.order-requests { margin-top: 16px; padding-top: 14px; border-top: 1px solid #292930; }
+.order-requests-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+.order-requests-head strong { display: inline-flex; align-items: center; gap: 7px; }
+.order-request-form { display: grid; gap: 10px; margin-top: 12px; }
+.order-request-form select, .order-request-form textarea, .order-request-item textarea {
+  width: 100%; padding: 11px 12px; background: #0e0e12; color: #fff;
+  border: 1px solid #33333b; border-radius: 8px; font: inherit;
+}
+.order-request-form > div { display: flex; gap: 10px; }
+.order-request-form small { color: var(--muted, #9a9aa5); }
+.order-request-error { color: #f87171; font-size: 14px; margin: 0; }
+
+.order-request-item { margin-top: 12px; padding: 12px 14px; background: #0e0e12; border: 1px solid #292930; border-radius: 10px; }
+.order-request-item > div { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.order-request-item small { color: var(--muted, #9a9aa5); }
+.order-request-item p { margin: 8px 0 0; }
+.order-request-item .request-reply { color: #a3e635; }
+.request-status { padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; background: #33333b; }
+.request-status.open { background: rgba(250, 204, 21, 0.18); color: #facc15; }
+.request-status.in-progress { background: rgba(96, 165, 250, 0.18); color: #60a5fa; }
+.request-status.resolved { background: rgba(163, 230, 53, 0.18); color: #a3e635; }
+.request-status.rejected { background: rgba(248, 113, 113, 0.18); color: #f87171; }
+.order-request-item.admin textarea { margin-top: 10px; }
+.request-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.request-actions button {
+  padding: 7px 12px; background: #1c1c23; color: #fff; cursor: pointer;
+  border: 1px solid #33333b; border-radius: 8px; font-size: 13px;
+}
+.request-actions button:hover { border-color: #a3e635; }
+.admin-empty { color: var(--muted, #9a9aa5); }

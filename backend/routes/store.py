@@ -185,4 +185,5 @@ def stats(admin):
         "totalUsers": db.users.count_documents({"role": {"$ne": "admin"}}),
         "blockedUsers": db.users.count_documents({"is_blocked": True}),
         "unreadMessages": db.contact_messages.count_documents({"read": False}),
+        "openRequests": db.order_requests.count_documents({"status": {"$in": ["Open", "In Progress"]}}),
     })

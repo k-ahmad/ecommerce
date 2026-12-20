@@ -78,3 +78,24 @@ export function formatOrderDate(value) {
     ? ""
     : date.toLocaleDateString("en-PK", { day: "numeric", month: "short", year: "numeric" });
 }
+
+// ---------- RETURNS AND COMPLAINTS ----------
+
+export async function fetchOrderRequests(orderId) {
+  return apiData(`/orders/${orderId}/requests`);
+}
+
+export async function createOrderRequest(orderId, { type, message }) {
+  return apiData(`/orders/${orderId}/requests`, {
+    method: "POST",
+    body: { type, message },
+  });
+}
+
+export async function fetchAllRequests(status) {
+  return apiData("/admin/requests", { params: { status } });
+}
+
+export async function updateRequest(requestId, changes) {
+  return apiData(`/admin/requests/${requestId}`, { method: "PUT", body: changes });
+}

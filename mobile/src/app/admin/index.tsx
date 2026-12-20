@@ -10,7 +10,7 @@ import { colors, radius } from '@/constants/theme';
 type Stats = {
   totalOrders: number; pendingOrders: number; deliveredOrders: number; cancelledOrders: number;
   totalSales: number; totalProducts: number; lowStockProducts: number; totalUsers: number;
-  blockedUsers: number; unreadMessages: number;
+  blockedUsers: number; unreadMessages: number; openRequests?: number;
 };
 
 export default function AdminHome() {
@@ -37,6 +37,7 @@ export default function AdminHome() {
     { label: 'Categories', icon: 'albums-outline', to: '/admin/categories' },
     { label: 'Coupons', icon: 'pricetag-outline', to: '/admin/coupons' },
     { label: 'Customers', icon: 'people-outline', to: '/admin/customers' },
+    { label: 'Returns & Complaints', icon: 'return-down-back-outline', to: '/admin/requests', badge: s.openRequests },
     { label: 'Messages', icon: 'mail-outline', to: '/admin/messages', badge: s.unreadMessages },
   ];
 

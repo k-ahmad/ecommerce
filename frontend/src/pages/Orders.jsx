@@ -8,6 +8,7 @@ import {
   Download,
 } from "lucide-react";
 import { getCurrentUser, isLoggedIn } from "../api/client";
+import OrderRequests from "../components/OrderRequests";
 import { cancelOrder, fetchMyOrders, formatOrderDate } from "../data/orderStore";
 
 export default function Orders() {
@@ -480,6 +481,13 @@ export default function Orders() {
   const currentStatus = order.status || "Pending";
   const currentStep = trackingSteps.indexOf(currentStatus);
 
+  // Date of each step, taken from the order history (older orders have none)
+  const stepDates = {};
+  (order.history || []).forEach((entry) => {
+    stepDates[entry.status] = entry.at;
+  });
+  if (!stepDates.Pending) stepDates.Pending = order.created_at;
+
   return (
     <article className="order-card" key={order.id}>
 
@@ -518,7 +526,10 @@ export default function Orders() {
         {currentStatus === "Cancelled" ? (
           <div className="tracking-cancelled">
             <strong>Order Cancelled</strong>
-            <p>Your order has been cancelled.</p>
+            <p>
+              Your order has been cancelled
+              {stepDates.Cancelled ? ` on ${formatOrderDate(stepDates.Cancelled)}` : ""}.
+            </p>
           </div>
         ) : (
           <div className="tracking-steps">
@@ -534,6 +545,9 @@ export default function Orders() {
                 </div>
 
                 <span>{step}</span>
+                {stepDates[step] && currentStep >= index && (
+                  <small>{formatOrderDate(stepDates[step])}</small>
+                )}
               </div>
             ))}
           </div>
@@ -613,6 +627,8 @@ export default function Orders() {
           </p>
         </div>
       )}
+
+      <OrderRequests order={order} />
 
       {/* DOWNLOAD INVOICE / CANCEL */}
       <div className="order-invoice-action">
