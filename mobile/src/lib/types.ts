@@ -24,18 +24,6 @@ export type Category = {
 
 export type CartItem = Product & { quantity: number; selected: boolean; size?: string; color?: string };
 
-export type OrderRequest = {
-  id: string;
-  order_id: string;
-  userName?: string;
-  email?: string;
-  type: 'Return' | 'Complaint';
-  message: string;
-  status: 'Open' | 'In Progress' | 'Resolved' | 'Rejected';
-  reply?: string;
-  created_at: string;
-};
-
 export type OrderItem = {
   productId: string;
   name: string;
@@ -59,7 +47,6 @@ export type Order = {
   total: number;
   paymentMethod: string;
   status: 'Pending' | 'Shipped' | 'Delivered' | 'Cancelled';
-  history?: { status: string; at: string }[];
   created_at: string;
 };
 

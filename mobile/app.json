@@ -46,6 +46,12 @@
         "projectId": "fa3ab4ec-44a7-4175-bef2-58de1315f712"
       }
     },
-    "owner": "kashifahmad"
+    "owner": "kashifahmad",
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/fa3ab4ec-44a7-4175-bef2-58de1315f712"
+    }
   }
 }

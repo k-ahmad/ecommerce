@@ -296,7 +296,6 @@ def place_order(user):
             "total": max(0, subtotal - discount) + delivery,
             "paymentMethod": "Cash on Delivery",
             "status": "Pending",
-            "history": [{"status": "Pending", "at": now()}],
             "created_at": now(),
             "updated_at": now(),
         }
@@ -351,10 +350,7 @@ def set_status(order, new_status):
     # Update only if the status is still the old one (protects against double clicks)
     updated = db.orders.find_one_and_update(
         {"_id": order["_id"], "status": old_status},
-        {
-            "$set": {"status": new_status, "updated_at": now()},
-            "$push": {"history": {"status": new_status, "at": now()}},
-        },
+        {"$set": {"status": new_status, "updated_at": now()}},
         return_document=True,
     )
 
@@ -403,113 +399,3 @@ def update_order_status(admin, order_id):
         raise ApiError(f"Status must be one of: {', '.join(ORDER_STATUSES)}", 400)
 
     return ok(serialize(set_status(load_order(order_id), new_status)))
-
-
-# ---------------- RETURNS AND COMPLAINTS ----------------
-
-REQUEST_TYPES = ["Return", "Complaint"]
-REQUEST_STATUSES = ["Open", "In Progress", "Resolved", "Rejected"]
-
-
-@bp.post("/orders/<order_id>/requests")
-@login_required
-def create_request(user, order_id):
-    order = load_order(order_id)
-
-    if order["user_id"] != user["_id"]:
-        raise ApiError("Order not found.", 404)
-
-    data = get_json()
-    kind = data.get("type")
-    if kind not in REQUEST_TYPES:
-        raise ApiError("Type must be Return or Complaint.", 400)
-
-    message = str(data.get("message") or "").strip()
-    if len(message) < 5:
-        raise ApiError("Please describe the problem (at least 5 characters).", 400)
-
-    if order["status"] == "Cancelled":
-        raise ApiError("This order was cancelled.", 409)
-    if kind == "Return" and order["status"] != "Delivered":
-        raise ApiError("You can request a return only after the order is delivered.", 409)
-
-    db = get_db()
-    if db.order_requests.find_one({
-        "order_id": order["_id"], "type": kind, "status": {"$in": ["Open", "In Progress"]},
-    }):
-        raise ApiError(f"You already have an open {kind.lower()} request for this order.", 409)
-
-    request_doc = {
-        "order_id": order["_id"],
-        "user_id": user["_id"],
-        "userName": user.get("name", ""),
-        "email": user.get("email", ""),
-        "type": kind,
-        "message": message[:1000],
-        "status": "Open",
-        "reply": "",
-        "created_at": now(),
-        "updated_at": now(),
-    }
-    result = db.order_requests.insert_one(request_doc)
-    request_doc["_id"] = result.inserted_id
-    return ok(serialize(request_doc), 201)
-
-
-@bp.get("/orders/<order_id>/requests")
-@login_required
-def order_requests(user, order_id):
-    order = load_order(order_id)
-
-    if order["user_id"] != user["_id"] and user.get("role") != "admin":
-        raise ApiError("Order not found.", 404)
-
-    rows = get_db().order_requests.find({"order_id": order["_id"]}).sort("created_at", DESCENDING)
-    return ok([serialize(r) for r in rows])
-
-
-@bp.get("/requests/my")
-@login_required
-def my_requests(user):
-    rows = get_db().order_requests.find({"user_id": user["_id"]}).sort("created_at", DESCENDING)
-    return ok([serialize(r) for r in rows])
-
-
-@bp.get("/admin/requests")
-@admin_required
-def all_requests(admin):
-    query = {}
-    status = request.args.get("status")
-    if status and status != "All":
-        query["status"] = status
-
-    rows = get_db().order_requests.find(query).sort("created_at", DESCENDING)
-    return ok([serialize(r) for r in rows])
-
-
-@bp.put("/admin/requests/<request_id>")
-@admin_required
-def update_request(admin, request_id):
-    data = get_json()
-    updates = {}
-
-    if "status" in data:
-        if data["status"] not in REQUEST_STATUSES:
-            raise ApiError(f"Status must be one of: {', '.join(REQUEST_STATUSES)}", 400)
-        updates["status"] = data["status"]
-
-    if "reply" in data:
-        updates["reply"] = str(data["reply"] or "").strip()[:1000]
-
-    if not updates:
-        raise ApiError("Nothing to update.", 400)
-
-    updates["updated_at"] = now()
-    updated = get_db().order_requests.find_one_and_update(
-        {"_id": to_object_id(request_id, "request id")},
-        {"$set": updates},
-        return_document=True,
-    )
-    if not updated:
-        raise ApiError("Request not found.", 404)
-    return ok(serialize(updated))

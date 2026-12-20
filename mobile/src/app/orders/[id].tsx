@@ -6,7 +6,6 @@ import { api, money } from '@/lib/api';
 import type { Order } from '@/lib/types';
 import { useFetch } from '@/lib/useFetch';
 import { Button, ErrorBox, Loading, StatusPill } from '@/components/ui';
-import { OrderRequests, OrderTimeline } from '@/components/OrderExtras';
 import { colors, radius } from '@/constants/theme';
 
 export default function OrderDetails() {
@@ -49,8 +48,6 @@ export default function OrderDetails() {
         <Text style={styles.muted}>Payment: {order.paymentMethod}</Text>
       </View>
 
-      <OrderTimeline order={order} />
-
       <View style={styles.box}>
         <Text style={styles.title}>Items</Text>
         {order.items.map((i, idx) => (
@@ -84,8 +81,6 @@ export default function OrderDetails() {
         <View style={{ height: 1, backgroundColor: colors.border, marginVertical: 8 }} />
         <Line label="Total" value={money(order.total)} big />
       </View>
-
-      <OrderRequests order={order} />
 
       {order.status === 'Pending' && (
         <Button title="Cancel Order" variant="danger" onPress={cancel} loading={cancelling} />
