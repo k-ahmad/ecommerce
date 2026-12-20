@@ -5350,3 +5350,11 @@ select:-webkit-autofill {
 }
 .request-actions button:hover { border-color: #a3e635; }
 .admin-empty { color: var(--muted, #9a9aa5); }
+
+
+/* ---------- Cart: free delivery progress ---------- */
+.free-delivery-bar { margin: 4px 0 16px; padding: 12px 14px; background: #0e0e12; border: 1px solid #292930; border-radius: 10px; }
+.free-delivery-bar p { margin: 0 0 8px; font-size: 14px; }
+.free-delivery-bar strong { color: #a3e635; }
+.free-delivery-track { height: 7px; background: #26262d; border-radius: 999px; overflow: hidden; }
+.free-delivery-track span { display: block; height: 100%; background: #a3e635; border-radius: 999px; transition: width 0.3s ease; }

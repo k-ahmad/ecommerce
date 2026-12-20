@@ -104,6 +104,18 @@ export default function Cart() {
       />
 
       <View style={styles.summary}>
+        {subtotal > 0 && (
+          <View style={styles.freeBox}>
+            <Text style={{ color: '#fff', fontSize: 13 }}>
+              {subtotal >= FREE_DELIVERY_ABOVE
+                ? 'You get free delivery on this order.'
+                : `Add ${money(FREE_DELIVERY_ABOVE - subtotal)} more for free delivery.`}
+            </Text>
+            <View style={styles.track}>
+              <View style={[styles.fill, { width: `${Math.min(100, (subtotal / FREE_DELIVERY_ABOVE) * 100)}%` }]} />
+            </View>
+          </View>
+        )}
         <Row label="Selected Products" value={String(cart.selected.length)} />
         <Row label="Subtotal" value={money(subtotal)} />
         <Row label="Delivery" value={delivery === 0 ? 'Free' : money(delivery)} />
@@ -153,6 +165,9 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface, borderTopColor: colors.border, borderTopWidth: 1,
     padding: 16, paddingBottom: 18,
   },
+  freeBox: { backgroundColor: colors.surface2, borderRadius: radius.md, padding: 12, gap: 8, marginBottom: 8 },
+  track: { height: 6, backgroundColor: colors.border, borderRadius: 3, overflow: 'hidden' },
+  fill: { height: 6, backgroundColor: colors.primary, borderRadius: 3 },
   row: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 4 },
   rowLabel: { color: colors.muted, fontSize: 14 },
   rowValue: { color: '#fff', fontSize: 14, fontWeight: '700' },

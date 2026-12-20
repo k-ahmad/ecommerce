@@ -173,7 +173,30 @@ def stats(admin):
         ])
     }
 
+    # Products that sold the most (cancelled orders are not counted)
+    top_products = [
+        {"name": row["_id"], "quantity": row["quantity"], "revenue": row["revenue"]}
+        for row in db.orders.aggregate([
+            {"$match": {"status": {"$ne": "Cancelled"}}},
+            {"$unwind": "$items"},
+            {"$group": {
+                "_id": "$items.name",
+                "quantity": {"$sum": "$items.quantity"},
+                "revenue": {"$sum": "$items.lineTotal"},
+            }},
+            {"$sort": {"quantity": -1}},
+            {"$limit": 5},
+        ])
+    ]
+
+    low_stock = [
+        {"id": str(p["_id"]), "name": p["name"], "stock": p.get("stock", 0)}
+        for p in db.products.find({"stock": {"$lte": 5}}, {"name": 1, "stock": 1}).sort("stock", 1).limit(8)
+    ]
+
     return ok({
+        "topProducts": top_products,
+        "lowStockList": low_stock,
         "totalOrders": sum(r["count"] for r in by_status.values()),
         "pendingOrders": by_status.get("Pending", {}).get("count", 0),
         "deliveredOrders": by_status.get("Delivered", {}).get("count", 0),

@@ -1,5 +1,6 @@
 import React, { useCallback, useState } from 'react';
-import { Alert, FlatList, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, FlatList, Linking, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect } from 'expo-router';
 import { api, money } from '@/lib/api';
 import type { Order } from '@/lib/types';
@@ -12,6 +13,7 @@ const STATUSES = ['All', 'Pending', 'Shipped', 'Delivered', 'Cancelled'];
 export default function AdminOrders() {
   const [status, setStatus] = useState('All');
   const [open, setOpen] = useState<string | null>(null);
+  const [search, setSearch] = useState('');
   const [refreshing, setRefreshing] = useState(false);
   const { data, loading, error, retry, reload, setData } = useFetch(
     async () => (await api<Order[]>('/admin/orders', { params: { status } })).data,
@@ -29,9 +31,34 @@ export default function AdminOrders() {
     }
   }
 
+  const q = search.trim().toLowerCase();
+  const rows = (data ?? []).filter(
+    (o) =>
+      !q ||
+      o.id.toLowerCase().includes(q) ||
+      o.customer.name.toLowerCase().includes(q) ||
+      o.customer.phone.includes(q),
+  );
+  const waNumber = (phone: string) => phone.replace(/\D/g, '').replace(/^0/, '92');
+
   return (
     <View style={{ flex: 1 }}>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0 }} contentContainerStyle={{ gap: 8, padding: 16 }}>
+      <View style={styles.search}>
+        <Ionicons name="search" size={18} color={colors.muted} />
+        <TextInput
+          value={search}
+          onChangeText={setSearch}
+          placeholder="Search by name, phone or order ID"
+          placeholderTextColor={colors.muted}
+          style={{ flex: 1, color: '#fff', fontSize: 14 }}
+        />
+        {!!search && (
+          <Pressable onPress={() => setSearch('')} hitSlop={8}>
+            <Ionicons name="close-circle" size={18} color={colors.muted} />
+          </Pressable>
+        )}
+      </View>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0 }} contentContainerStyle={{ gap: 8, padding: 16, paddingTop: 12 }}>
         {STATUSES.map((s) => (
           <Pressable key={s} onPress={() => setStatus(s)} style={[styles.chip, status === s && styles.chipOn]}>
             <Text style={[styles.chipText, status === s && { color: colors.primaryText }]}>{s}</Text>
@@ -41,7 +68,7 @@ export default function AdminOrders() {
 
       {loading && !data ? <Loading /> : error && !data ? <ErrorBox message={error} onRetry={retry} /> : (
         <FlatList
-          data={data ?? []}
+          data={rows}
           keyExtractor={(o) => o.id}
           contentContainerStyle={{ padding: 16, paddingTop: 0, gap: 12, flexGrow: 1 }}
           refreshControl={<RefreshControl refreshing={refreshing} tintColor={colors.primary}
@@ -60,6 +87,16 @@ export default function AdminOrders() {
               {open === o.id && (
                 <View style={{ gap: 6, marginTop: 8 }}>
                   <Text style={styles.muted}>{o.customer.address}, {o.customer.city}</Text>
+                  <View style={{ flexDirection: 'row', gap: 8 }}>
+                    <Pressable style={styles.contact} onPress={() => Linking.openURL(`tel:${o.customer.phone}`)}>
+                      <Ionicons name="call-outline" size={16} color={colors.primary} />
+                      <Text style={styles.contactText}>Call</Text>
+                    </Pressable>
+                    <Pressable style={styles.contact} onPress={() => Linking.openURL(`https://wa.me/${waNumber(o.customer.phone)}`)}>
+                      <Ionicons name="logo-whatsapp" size={16} color="#25d366" />
+                      <Text style={styles.contactText}>WhatsApp</Text>
+                    </Pressable>
+                  </View>
                   {o.items.map((i, idx) => (
                     <Text key={idx} style={{ color: '#fff', fontSize: 13 }}>
                       • {i.name} × {i.quantity} — {money(i.lineTotal)}
@@ -92,6 +129,9 @@ export default function AdminOrders() {
 }
 
 const styles = StyleSheet.create({
+  search: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: colors.surface, borderColor: colors.border, borderWidth: 1, borderRadius: radius.md, paddingHorizontal: 12, height: 44, marginHorizontal: 16, marginTop: 12 },
+  contact: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: colors.surface2, borderColor: colors.border, borderWidth: 1, borderRadius: radius.md, paddingHorizontal: 12, height: 36 },
+  contactText: { color: '#fff', fontWeight: '600', fontSize: 13 },
   chip: { backgroundColor: colors.surface, borderColor: colors.border, borderWidth: 1, borderRadius: radius.pill, paddingHorizontal: 16, height: 38, justifyContent: 'center' },
   chipSmall: { height: 34, paddingHorizontal: 13 },
   chipOn: { backgroundColor: colors.primary, borderColor: colors.primary },

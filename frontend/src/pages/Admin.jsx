@@ -1074,6 +1074,22 @@ export default function Admin() {
                       </strong>
                       <small>
                         {order.customer?.phone || ""}
+                        {order.customer?.phone && (
+                          <>
+                            {" · "}
+                            <a href={`tel:${order.customer.phone}`}>Call</a>
+                            {" · "}
+                            <a
+                              href={`https://wa.me/${String(order.customer.phone)
+                                .replace(/\D/g, "")
+                                .replace(/^0/, "92")}`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                            >
+                              WhatsApp
+                            </a>
+                          </>
+                        )}
                       </small>
                       <small>
                         {order.customer?.email || order.email || ""}

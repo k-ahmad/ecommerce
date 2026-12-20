@@ -11,6 +11,8 @@ type Stats = {
   totalOrders: number; pendingOrders: number; deliveredOrders: number; cancelledOrders: number;
   totalSales: number; totalProducts: number; lowStockProducts: number; totalUsers: number;
   blockedUsers: number; unreadMessages: number; openRequests?: number;
+  topProducts?: { name: string; quantity: number; revenue: number }[];
+  lowStockList?: { id: string; name: string; stock: number }[];
 };
 
 export default function AdminHome() {
@@ -58,6 +60,32 @@ export default function AdminHome() {
         ))}
       </View>
 
+      {!!s.lowStockList?.length && (
+        <View style={styles.panel}>
+          <Text style={styles.panelTitle}>Low stock</Text>
+          {s.lowStockList.map((p) => (
+            <Pressable key={p.id} style={styles.panelRow} onPress={() => router.push({ pathname: '/admin/product-form', params: { id: p.id } } as any)}>
+              <Text style={styles.panelName} numberOfLines={1}>{p.name}</Text>
+              <Text style={{ color: p.stock === 0 ? colors.danger : '#facc15', fontWeight: '800' }}>
+                {p.stock === 0 ? 'Out of stock' : `${p.stock} left`}
+              </Text>
+            </Pressable>
+          ))}
+        </View>
+      )}
+
+      {!!s.topProducts?.length && (
+        <View style={styles.panel}>
+          <Text style={styles.panelTitle}>Best sellers</Text>
+          {s.topProducts.map((p, i) => (
+            <View key={p.name} style={styles.panelRow}>
+              <Text style={styles.panelName} numberOfLines={1}>{i + 1}. {p.name}</Text>
+              <Text style={{ color: colors.primary, fontWeight: '800' }}>{p.quantity} sold</Text>
+            </View>
+          ))}
+        </View>
+      )}
+
       <View style={styles.list}>
         {links.map((l) => (
           <Pressable key={l.label} style={styles.link} onPress={() => router.push(l.to)}>
@@ -80,6 +108,10 @@ const styles = StyleSheet.create({
   value: { color: '#fff', fontSize: 20, fontWeight: '900', marginTop: 6 },
   label: { color: '#fff', fontSize: 13, fontWeight: '600' },
   note: { color: colors.muted, fontSize: 11 },
+  panel: { backgroundColor: colors.surface, borderColor: colors.border, borderWidth: 1, borderRadius: radius.lg, padding: 16, gap: 10 },
+  panelTitle: { color: '#fff', fontSize: 16, fontWeight: '800' },
+  panelRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 12 },
+  panelName: { color: '#e5e5ec', flex: 1, fontSize: 14 },
   list: { backgroundColor: colors.surface, borderColor: colors.border, borderWidth: 1, borderRadius: radius.lg, overflow: 'hidden' },
   link: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16, borderBottomColor: colors.border, borderBottomWidth: StyleSheet.hairlineWidth },
   linkText: { flex: 1, color: '#fff', fontSize: 15, fontWeight: '600' },

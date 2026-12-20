@@ -188,7 +188,10 @@ def test_order_history_and_return_requests(client):
     assert r.json["data"]["status"] == "Resolved"
     mine = client.get(f"/api/orders/{oid}/requests", headers=h).json["data"]
     assert any(x["reply"] == "Pickup tomorrow" for x in mine)
-    assert client.get("/api/admin/stats", headers=admin).json["data"]["openRequests"] == 1
+    stats = client.get("/api/admin/stats", headers=admin).json["data"]
+    assert stats["openRequests"] == 1
+    assert stats["topProducts"][0]["name"] == p["name"] and stats["topProducts"][0]["quantity"] == 1
+    assert all(item["stock"] <= 5 for item in stats["lowStockList"])
 
 
 def test_order_uses_server_price_and_reduces_stock(client):

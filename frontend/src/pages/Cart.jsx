@@ -1,7 +1,7 @@
 
 import { Link, useNavigate } from "react-router-dom";
 import { ShoppingBag, Trash2, Plus, Minus } from "lucide-react";
-import { deliveryFeeFor } from "../data/orderStore";
+import { deliveryFeeFor, FREE_DELIVERY_ABOVE } from "../data/orderStore";
 
 export default function Cart({
   cart,
@@ -126,6 +126,24 @@ export default function Cart({
 
         <div className="cart-summary">
           <h2>Order Summary</h2>
+
+          {selectedItems.length > 0 && (
+            <div className="free-delivery-bar">
+              <p>
+                {total >= FREE_DELIVERY_ABOVE ? (
+                  <>You get <strong>free delivery</strong> on this order.</>
+                ) : (
+                  <>
+                    Add <strong>Rs. {(FREE_DELIVERY_ABOVE - total).toLocaleString("en-PK")}</strong>{" "}
+                    more for free delivery.
+                  </>
+                )}
+              </p>
+              <div className="free-delivery-track">
+                <span style={{ width: `${Math.min(100, (total / FREE_DELIVERY_ABOVE) * 100)}%` }} />
+              </div>
+            </div>
+          )}
 
           <div className="summary-row">
             <span>Selected Products</span>
