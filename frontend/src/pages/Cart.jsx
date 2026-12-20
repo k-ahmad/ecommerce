@@ -82,6 +82,14 @@ export default function Cart({
               <div className="cart-item-info">
                 <h3>{item.name}</h3>
 
+                {(item.size || item.color) && (
+                  <small className="item-options">
+                    {[item.size && `Size: ${item.size}`, item.color && `Colour: ${item.color}`]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </small>
+                )}
+
                 <p>
                   Rs. {Number(item.price).toLocaleString("en-PK")}
                 </p>

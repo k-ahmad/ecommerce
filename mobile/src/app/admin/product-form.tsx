@@ -16,6 +16,7 @@ export default function ProductForm() {
   const [saving, setSaving] = useState(false);
   const [f, setF] = useState({
     name: '', category: '', price: '', oldPrice: '', stock: '', image: '', badge: '', description: '',
+    images: '', sizes: '', colors: '',
   });
   const set = (k: keyof typeof f) => (v: string) => setF((cur) => ({ ...cur, [k]: v }));
 
@@ -32,6 +33,7 @@ export default function ProductForm() {
             name: p.name, category: p.category, price: String(p.price),
             oldPrice: p.oldPrice ? String(p.oldPrice) : '', stock: String(p.stock),
             image: p.image || '', badge: p.badge || '', description: p.description || '',
+            images: (p.images || []).join('\n'), sizes: (p.sizes || []).join(', '), colors: (p.colors || []).join(', '),
           }),
         )
         .catch((e) => Alert.alert('Could not load product', e.message))
@@ -52,6 +54,9 @@ export default function ProductForm() {
         oldPrice: f.oldPrice.trim() ? Number(f.oldPrice) : null,
         stock: Number(f.stock),
         image: f.image.trim(),
+        images: f.images.split('\n').map((u) => u.trim()).filter(Boolean),
+        sizes: f.sizes.split(',').map((v) => v.trim()).filter(Boolean),
+        colors: f.colors.split(',').map((v) => v.trim()).filter(Boolean),
         badge: f.badge,
         description: f.description.trim(),
       };
@@ -89,6 +94,9 @@ export default function ProductForm() {
           </View>
           <Field label="Stock" value={f.stock} onChangeText={set('stock')} keyboardType="number-pad" />
           <Field label="Image URL (https://...)" value={f.image} onChangeText={set('image')} keyboardType="url" />
+          <Field label="More gallery images (one URL per line, up to 6)" value={f.images} onChangeText={set('images')} multiline autoCapitalize="none" />
+          <Field label="Sizes (comma separated, optional, e.g. S, M, L)" value={f.sizes} onChangeText={set('sizes')} autoCapitalize="characters" />
+          <Field label="Colours (comma separated, optional, e.g. Black, Blue)" value={f.colors} onChangeText={set('colors')} autoCapitalize="words" />
 
           <Text style={styles.label}>Badge</Text>
           <View style={[styles.chips, { marginBottom: 14 }]}>

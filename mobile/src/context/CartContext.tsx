@@ -10,7 +10,7 @@ type CartState = {
   items: CartItem[];
   selected: CartItem[];
   count: number;
-  add: (p: Product) => void;
+  add: (p: Product & { size?: string; color?: string }) => void;
   setQuantity: (id: string, qty: number) => void;
   remove: (id: string) => void;
   toggle: (id: string) => void;
@@ -98,13 +98,25 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   }, [items, userId]);
 
   const add = useCallback(
-    (p: Product) => {
+    (p: Product & { size?: string; color?: string }) => {
       if (!userId) {
         toast({
           title: 'Please login first',
           text: 'Login to add products to your cart.',
           to: '/login',
           label: 'Login',
+        });
+        return;
+      }
+      // Products with sizes or colours need a choice first (done on the product page)
+      const needsSize = !!p.sizes?.length && !p.size;
+      const needsColor = !!p.colors?.length && !p.color;
+      if (needsSize || needsColor) {
+        toast({
+          title: 'Choose an option',
+          text: `Please select a ${needsSize ? 'size' : 'colour'} for ${p.name}.`,
+          to: `/product/${p.id}`,
+          label: 'Choose',
         });
         return;
       }
@@ -119,7 +131,11 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       }
       setItems((cur) =>
         existing
-          ? cur.map((i) => (i.id === p.id ? { ...i, quantity: i.quantity + 1 } : i))
+          ? cur.map((i) =>
+              i.id === p.id
+                ? { ...i, quantity: i.quantity + 1, size: p.size || i.size, color: p.color || i.color }
+                : i,
+            )
           : [...cur, { ...p, quantity: 1, selected: true }],
       );
       toast({ title: 'Added to cart', text: p.name, to: '/cart', label: 'View Cart' });

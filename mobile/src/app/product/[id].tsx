@@ -1,5 +1,5 @@
-import React, { useEffect, useState } from 'react';
-import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import React, { useEffect, useRef, useState } from 'react';
+import { Alert, FlatList, Linking, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { Image } from 'expo-image';
 import { Ionicons } from '@expo/vector-icons';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
@@ -12,6 +12,7 @@ import { useCart } from '@/context/CartContext';
 import { useWishlist } from '@/context/WishlistContext';
 import { Button, ErrorBox, Field, Loading, SectionTitle } from '@/components/ui';
 import { colors, radius } from '@/constants/theme';
+import { WHATSAPP_NUMBER } from '@/constants/store';
 
 export default function ProductDetails() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -22,6 +23,12 @@ export default function ProductDetails() {
   const [rating, setRating] = useState(0);
   const [comment, setComment] = useState('');
   const [sending, setSending] = useState(false);
+  const [slide, setSlide] = useState(0);
+  const [size, setSize] = useState('');
+  const [color, setColor] = useState('');
+  const [optionError, setOptionError] = useState('');
+  const { width } = useWindowDimensions();
+  const gallery = useRef<FlatList<string>>(null);
 
   // Remember this product for "Recently Viewed" on the Home screen
   useEffect(() => {
@@ -45,6 +52,26 @@ export default function ProductDetails() {
   const discount = product.oldPrice && product.oldPrice > product.price
     ? Math.round(((product.oldPrice - product.price) / product.oldPrice) * 100)
     : 0;
+  const photos = [product.image, ...(product.images || [])].filter(
+    (u, i, list): u is string => !!u && list.indexOf(u) === i,
+  );
+  const sizes = product.sizes || [];
+  const colorList = product.colors || [];
+
+  function addToCart() {
+    if (sizes.length && !size) return setOptionError('Please select a size.');
+    if (colorList.length && !color) return setOptionError('Please select a colour.');
+    setOptionError('');
+    cart.add({ ...product, size, color });
+  }
+
+  function openWhatsApp() {
+    const text = `Hello NovaStore, I am interested in "${product.name}" (${money(product.price)}).`;
+    Linking.openURL(`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(text)}`).catch(() =>
+      Alert.alert('WhatsApp not available', 'Please install WhatsApp or call us from the Contact page.'),
+    );
+  }
+
   const mine = user ? reviews.find((r) => (r as any).user_id === user.id) : undefined;
 
   async function sendReview() {
@@ -76,8 +103,43 @@ export default function ProductDetails() {
         }}
       />
       <ScrollView style={{ backgroundColor: colors.bg }} contentContainerStyle={{ paddingBottom: 130 }} keyboardShouldPersistTaps="handled">
-        {product.image ? (
-          <Image source={{ uri: product.image }} style={styles.image} contentFit="cover" transition={200} />
+        {photos.length ? (
+          <View>
+            <FlatList
+              ref={gallery}
+              data={photos}
+              keyExtractor={(u) => u}
+              horizontal
+              pagingEnabled
+              showsHorizontalScrollIndicator={false}
+              onMomentumScrollEnd={(e) => setSlide(Math.round(e.nativeEvent.contentOffset.x / width))}
+              renderItem={({ item: uri }) => (
+                <Image source={{ uri }} style={{ width, height: width, backgroundColor: colors.surface2 }} contentFit="cover" transition={200} />
+              )}
+            />
+            {photos.length > 1 && (
+              <View style={styles.dots}>
+                {photos.map((u, i) => (
+                  <View key={u} style={[styles.dot, i === slide && styles.dotOn]} />
+                ))}
+              </View>
+            )}
+            {photos.length > 1 && (
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, padding: 12 }}>
+                {photos.map((u, i) => (
+                  <Pressable
+                    key={u}
+                    onPress={() => {
+                      setSlide(i);
+                      gallery.current?.scrollToIndex({ index: i, animated: true });
+                    }}
+                  >
+                    <Image source={{ uri: u }} style={[styles.thumb, i === slide && { borderColor: colors.primary }]} contentFit="cover" />
+                  </Pressable>
+                ))}
+              </ScrollView>
+            )}
+          </View>
         ) : (
           <View style={[styles.image, { alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surface2 }]}>
             <Ionicons name="image-outline" size={50} color={colors.muted} />
@@ -112,6 +174,32 @@ export default function ProductDetails() {
           <Text style={{ color: product.stock > 0 ? colors.success : colors.danger, fontWeight: '700' }}>
             {product.stock > 0 ? (product.stock <= 5 ? `Only ${product.stock} left` : 'In stock') : 'Out of stock'}
           </Text>
+
+          {sizes.length > 0 && (
+            <View style={{ marginTop: 6 }}>
+              <Text style={styles.optLabel}>Size{size ? `: ${size}` : ''}</Text>
+              <View style={styles.optRow}>
+                {sizes.map((v) => (
+                  <Pressable key={v} onPress={() => { setSize(v); setOptionError(''); }} style={[styles.opt, size === v && styles.optOn]}>
+                    <Text style={[styles.optText, size === v && { color: colors.primaryText }]}>{v}</Text>
+                  </Pressable>
+                ))}
+              </View>
+            </View>
+          )}
+          {colorList.length > 0 && (
+            <View style={{ marginTop: 6 }}>
+              <Text style={styles.optLabel}>Colour{color ? `: ${color}` : ''}</Text>
+              <View style={styles.optRow}>
+                {colorList.map((v) => (
+                  <Pressable key={v} onPress={() => { setColor(v); setOptionError(''); }} style={[styles.opt, color === v && styles.optOn]}>
+                    <Text style={[styles.optText, color === v && { color: colors.primaryText }]}>{v}</Text>
+                  </Pressable>
+                ))}
+              </View>
+            </View>
+          )}
+          {!!optionError && <Text style={{ color: colors.danger, fontWeight: '600' }}>{optionError}</Text>}
 
           {!!product.description && <Text style={styles.desc}>{product.description}</Text>}
 
@@ -160,9 +248,12 @@ export default function ProductDetails() {
           title={product.stock > 0 ? 'Add to Cart' : 'Out of Stock'}
           icon="bag-add-outline"
           disabled={product.stock <= 0}
-          onPress={() => cart.add(product)}
+          onPress={addToCart}
           style={{ flex: 1 }}
         />
+        <Pressable style={styles.wa} onPress={openWhatsApp} accessibilityLabel="Chat on WhatsApp">
+          <Ionicons name="logo-whatsapp" size={26} color="#0b1f12" />
+        </Pressable>
       </View>
     </>
   );
@@ -178,6 +269,16 @@ function Perk({ icon, text }: { icon: keyof typeof Ionicons.glyphMap; text: stri
 }
 
 const styles = StyleSheet.create({
+  dots: { position: 'absolute', top: undefined, bottom: 92, left: 0, right: 0, flexDirection: 'row', justifyContent: 'center', gap: 6 },
+  dot: { width: 7, height: 7, borderRadius: 4, backgroundColor: 'rgba(255,255,255,0.45)' },
+  dotOn: { backgroundColor: colors.primary, width: 18 },
+  thumb: { width: 60, height: 60, borderRadius: 10, borderWidth: 2, borderColor: colors.border },
+  optLabel: { color: '#fff', fontWeight: '700', marginBottom: 8 },
+  optRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  opt: { minWidth: 46, height: 40, paddingHorizontal: 14, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' },
+  optOn: { backgroundColor: colors.primary, borderColor: colors.primary },
+  optText: { color: '#fff', fontWeight: '700' },
+  wa: { width: 54, height: 54, marginLeft: 10, borderRadius: radius.md, backgroundColor: '#25d366', alignItems: 'center', justifyContent: 'center' },
   image: { width: '100%', aspectRatio: 1, backgroundColor: colors.surface2 },
   category: { color: colors.primary, fontSize: 12, fontWeight: '800', letterSpacing: 1 },
   name: { color: '#fff', fontSize: 24, fontWeight: '800' },

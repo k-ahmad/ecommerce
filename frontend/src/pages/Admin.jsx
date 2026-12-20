@@ -70,6 +70,9 @@ export default function Admin() {
     description: "",
     rating: 5,
     badge: "",
+    imagesText: "",
+    sizesText: "",
+    colorsText: "",
   };
 
   const [form, setForm] = useState(emptyProduct);
@@ -175,6 +178,9 @@ export default function Admin() {
       badge: form.badge.trim(),
       description: form.description.trim(),
       image: form.image.trim(),
+      images: form.imagesText.split("\n").map((u) => u.trim()).filter(Boolean),
+      sizes: form.sizesText.split(",").map((v) => v.trim()).filter(Boolean),
+      colors: form.colorsText.split(",").map((v) => v.trim()).filter(Boolean),
     };
 
     try {
@@ -202,6 +208,9 @@ export default function Admin() {
       oldPrice: String(product.oldPrice ?? ""),
       stock: String(product.stock ?? ""),
       rating: String(product.rating ?? 5),
+      imagesText: (product.images || []).join("\n"),
+      sizesText: (product.sizes || []).join(", "),
+      colorsText: (product.colors || []).join(", "),
     });
 
     setEditingId(product.id);
@@ -707,6 +716,30 @@ export default function Admin() {
                   setForm({ ...form, image: e.target.value })
                 }
                 required
+              />
+
+              <textarea
+                placeholder="More gallery images (one URL per line, up to 6)"
+                value={form.imagesText}
+                onChange={(e) =>
+                  setForm({ ...form, imagesText: e.target.value })
+                }
+              />
+
+              <input
+                placeholder="Sizes, separated by commas (e.g. S, M, L) - optional"
+                value={form.sizesText}
+                onChange={(e) =>
+                  setForm({ ...form, sizesText: e.target.value })
+                }
+              />
+
+              <input
+                placeholder="Colours, separated by commas (e.g. Black, Blue) - optional"
+                value={form.colorsText}
+                onChange={(e) =>
+                  setForm({ ...form, colorsText: e.target.value })
+                }
               />
 
               <input

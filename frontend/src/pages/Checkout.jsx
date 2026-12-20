@@ -274,6 +274,13 @@ export default function Checkout({ cart, clearCart, removeFromCart }) {
               <div className="checkout-product-info">
                 <strong>{item.name}</strong>
 
+                {(item.size || item.color) && (
+                  <p>
+                    {[item.size && `Size: ${item.size}`, item.color && `Colour: ${item.color}`]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </p>
+                )}
                 <p>Quantity: {item.quantity}</p>
 
                 <b>

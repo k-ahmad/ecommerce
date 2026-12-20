@@ -11,7 +11,14 @@ const SORTS = [
   { key: 'newest', label: 'Newest' },
   { key: 'price-low', label: 'Price: Low' },
   { key: 'price-high', label: 'Price: High' },
+  { key: 'rating', label: 'Top rated' },
   { key: 'name', label: 'A - Z' },
+];
+const PRICES = [
+  { label: 'Under 2,000', min: '', max: '2000' },
+  { label: '2,000 - 10,000', min: '2000', max: '10000' },
+  { label: '10,000 - 50,000', min: '10000', max: '50000' },
+  { label: 'Over 50,000', min: '50000', max: '' },
 ];
 const PAGE = 12;
 
@@ -21,6 +28,11 @@ export default function Shop() {
   const [category, setCategory] = useState('All');
   const [sort, setSort] = useState('newest');
   const [inStock, setInStock] = useState(false);
+  const [onSale, setOnSale] = useState(false);
+  const [priceIdx, setPriceIdx] = useState<number | null>(null);
+  const [focused, setFocused] = useState(false);
+  const [suggestions, setSuggestions] = useState<Product[]>([]);
+  const [total, setTotal] = useState(0);
   const [categories, setCategories] = useState<Category[]>([]);
   const [items, setItems] = useState<Product[]>([]);
   const [page, setPage] = useState(1);
@@ -47,12 +59,17 @@ export default function Shop() {
       setError('');
       try {
         const { data, raw } = await api<Product[]>('/products', {
-          params: { search: query, category, sort, inStock: inStock ? 'true' : undefined, page: pageNo, limit: PAGE },
+          params: { search: query, category, sort, inStock: inStock ? 'true' : undefined,
+            onSale: onSale ? 'true' : undefined,
+            minPrice: priceIdx !== null ? PRICES[priceIdx].min || undefined : undefined,
+            maxPrice: priceIdx !== null ? PRICES[priceIdx].max || undefined : undefined,
+            page: pageNo, limit: PAGE },
         });
         if (id !== requestId.current) return;
         setItems((cur) => (pageNo === 1 ? data : [...cur, ...data]));
         setPage(pageNo);
         setPages(raw?.pagination?.pages ?? 1);
+        setTotal(raw?.pagination?.total ?? data.length);
       } catch (e: any) {
         if (id === requestId.current) setError(e.message);
       } finally {
@@ -62,12 +79,44 @@ export default function Shop() {
         }
       }
     },
-    [query, category, sort, inStock],
+    [query, category, sort, inStock, onSale, priceIdx],
   );
 
   useEffect(() => {
     load(1);
   }, [load]);
+
+  // Search suggestions (top 5 names) while the search box is focused
+  useEffect(() => {
+    if (!focused || search.trim().length < 2) {
+      setSuggestions([]);
+      return;
+    }
+    let cancelled = false;
+    const t = setTimeout(() => {
+      api<Product[]>('/products', { params: { search: search.trim(), limit: 5 } })
+        .then((r) => !cancelled && setSuggestions(r.data))
+        .catch(() => {});
+    }, 250);
+    return () => {
+      cancelled = true;
+      clearTimeout(t);
+    };
+  }, [search, focused]);
+
+  const active: { key: string; label: string; clear: () => void }[] = [];
+  if (category !== 'All') active.push({ key: 'c', label: category, clear: () => setCategory('All') });
+  if (query) active.push({ key: 'q', label: `"${query}"`, clear: () => setSearch('') });
+  if (onSale) active.push({ key: 's', label: 'On sale', clear: () => setOnSale(false) });
+  if (inStock) active.push({ key: 'i', label: 'In stock', clear: () => setInStock(false) });
+  if (priceIdx !== null) active.push({ key: 'p', label: `Rs. ${PRICES[priceIdx].label}`, clear: () => setPriceIdx(null) });
+  const clearAll = () => {
+    setSearch('');
+    setCategory('All');
+    setOnSale(false);
+    setInStock(false);
+    setPriceIdx(null);
+  };
 
   const Header = (
     <View style={{ gap: 12, paddingBottom: 6 }}>
@@ -80,6 +129,8 @@ export default function Shop() {
           placeholderTextColor={colors.muted}
           style={styles.searchInput}
           returnKeyType="search"
+          onFocus={() => setFocused(true)}
+          onBlur={() => setTimeout(() => setFocused(false), 200)}
         />
         {!!search && (
           <Pressable onPress={() => setSearch('')} hitSlop={8}>
@@ -87,6 +138,25 @@ export default function Shop() {
           </Pressable>
         )}
       </View>
+
+      {focused && suggestions.length > 0 && (
+        <View style={styles.suggest}>
+          {suggestions.map((p) => (
+            <Pressable
+              key={p.id}
+              style={styles.suggestRow}
+              onPress={() => {
+                setSearch(p.name);
+                setFocused(false);
+              }}
+            >
+              <Ionicons name="search" size={15} color={colors.muted} />
+              <Text style={{ color: '#fff', flex: 1 }} numberOfLines={1}>{p.name}</Text>
+              <Text style={{ color: colors.muted, fontSize: 12 }}>{p.category}</Text>
+            </Pressable>
+          ))}
+        </View>
+      )}
 
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
         {[{ id: 'all', name: 'All' } as Category, ...categories].map((c) => (
@@ -98,8 +168,31 @@ export default function Shop() {
         {SORTS.map((s) => (
           <Chip key={s.key} label={s.label} on={sort === s.key} onPress={() => setSort(s.key)} small />
         ))}
+        <Chip label="On sale" on={onSale} onPress={() => setOnSale((v) => !v)} small />
         <Chip label="In stock only" on={inStock} onPress={() => setInStock((v) => !v)} small />
       </ScrollView>
+
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
+        {PRICES.map((pr, i) => (
+          <Chip key={pr.label} label={`Rs. ${pr.label}`} on={priceIdx === i} onPress={() => setPriceIdx(priceIdx === i ? null : i)} small />
+        ))}
+      </ScrollView>
+
+      {active.length > 0 && (
+        <View style={styles.activeWrap}>
+          {active.map((a) => (
+            <Pressable key={a.key} onPress={a.clear} style={styles.activeChip}>
+              <Text style={styles.activeText}>{a.label}</Text>
+              <Ionicons name="close" size={13} color={colors.primary} />
+            </Pressable>
+          ))}
+          <Pressable onPress={clearAll} style={[styles.activeChip, { borderColor: colors.border }]}>
+            <Text style={[styles.activeText, { color: colors.muted }]}>Clear all</Text>
+          </Pressable>
+        </View>
+      )}
+
+      {!loading && !error && <Text style={{ color: colors.muted, fontSize: 13 }}>{total} product{total === 1 ? '' : 's'} found</Text>}
     </View>
   );
 
@@ -158,5 +251,13 @@ const styles = StyleSheet.create({
   },
   chipSmall: { height: 34, paddingHorizontal: 13 },
   chipOn: { backgroundColor: colors.primary, borderColor: colors.primary },
+  suggest: { backgroundColor: colors.surface, borderColor: colors.border, borderWidth: 1, borderRadius: radius.md, padding: 4 },
+  suggestRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 11, paddingHorizontal: 10 },
+  activeWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  activeChip: {
+    flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, height: 32,
+    borderRadius: radius.pill, borderWidth: 1, borderColor: colors.primary,
+  },
+  activeText: { color: colors.primary, fontWeight: '700', fontSize: 12 },
   chipText: { color: '#fff', fontWeight: '700', fontSize: 14 },
 });

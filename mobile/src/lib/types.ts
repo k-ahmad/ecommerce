@@ -6,6 +6,9 @@ export type Product = {
   stock: number;
   category: string;
   image?: string;
+  images?: string[];
+  sizes?: string[];
+  colors?: string[];
   description?: string;
   badge?: string;
   rating?: number;
@@ -19,7 +22,7 @@ export type Category = {
   productCount?: number;
 };
 
-export type CartItem = Product & { quantity: number; selected: boolean };
+export type CartItem = Product & { quantity: number; selected: boolean; size?: string; color?: string };
 
 export type OrderItem = {
   productId: string;
@@ -28,6 +31,8 @@ export type OrderItem = {
   category?: string;
   price: number;
   quantity: number;
+  size?: string;
+  color?: string;
   lineTotal: number;
 };
 

@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useCategories, useProducts, useWishlist } from "../data/hooks";
 
 import ProductCard from "../components/ProductCard";
+import { discountPercent } from "../data/pricing";
 
 import {
   Search,
@@ -13,6 +14,8 @@ import {
   ChevronRight,
   RotateCcw,
   Package,
+  Tag,
+  CheckCircle2,
 } from "lucide-react";
 
 export default function Products({ addToCart }) {
@@ -26,6 +29,9 @@ export default function Products({ addToCart }) {
 
   const [minPrice, setMinPrice] = useState("");
   const [maxPrice, setMaxPrice] = useState("");
+  const [onSale, setOnSale] = useState(false);
+  const [inStock, setInStock] = useState(false);
+  const [showSuggestions, setShowSuggestions] = useState(false);
 
   const [currentPage, setCurrentPage] = useState(1);
   const productsPerPage = 12;
@@ -44,6 +50,14 @@ export default function Products({ addToCart }) {
       max: Math.max(...prices),
     };
   }, [products]);
+
+  const suggestions = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    if (q.length < 2) return [];
+    return products
+      .filter((p) => String(p.name || "").toLowerCase().includes(q))
+      .slice(0, 6);
+  }, [products, search]);
 
   const filteredProducts = useMemo(() => {
     let result = products.filter((product) => {
@@ -72,11 +86,16 @@ export default function Products({ addToCart }) {
       const matchesMax =
         maxPrice === "" || price <= Number(maxPrice);
 
+      const matchesSale = !onSale || discountPercent(product) > 0;
+      const matchesStock = !inStock || Number(product.stock) > 0;
+
       return (
         matchesSearch &&
         matchesCategory &&
         matchesMin &&
-        matchesMax
+        matchesMax &&
+        matchesSale &&
+        matchesStock
       );
     });
 
@@ -88,6 +107,14 @@ export default function Products({ addToCart }) {
       result.sort((a, b) => Number(b.price) - Number(a.price));
     }
 
+    if (sort === "discount") {
+      result.sort((a, b) => discountPercent(b) - discountPercent(a));
+    }
+
+    if (sort === "rating") {
+      result.sort((a, b) => Number(b.rating || 0) - Number(a.rating || 0));
+    }
+
     if (sort === "newest") {
       result.sort(
         (a, b) => new Date(b.created_at || 0) - new Date(a.created_at || 0)
@@ -95,7 +122,7 @@ export default function Products({ addToCart }) {
     }
 
     return result;
-  }, [products, category, search, sort, minPrice, maxPrice]);
+  }, [products, category, search, sort, minPrice, maxPrice, onSale, inStock]);
 
   const totalPages = Math.max(
     1,
@@ -113,7 +140,7 @@ export default function Products({ addToCart }) {
 
   useEffect(() => {
     setCurrentPage(1);
-  }, [category, search, sort, minPrice, maxPrice]);
+  }, [category, search, sort, minPrice, maxPrice, onSale, inStock]);
 
   function clearFilters() {
     setCategory("All");
@@ -121,6 +148,8 @@ export default function Products({ addToCart }) {
     setSort("default");
     setMinPrice("");
     setMaxPrice("");
+    setOnSale(false);
+    setInStock(false);
     setCurrentPage(1);
   }
 
@@ -129,7 +158,24 @@ export default function Products({ addToCart }) {
     search !== "" ||
     sort !== "default" ||
     minPrice !== "" ||
-    maxPrice !== "";
+    maxPrice !== "" ||
+    onSale ||
+    inStock;
+
+  const activeChips = [];
+  if (category !== "All") activeChips.push({ key: "cat", label: category, clear: () => setCategory("All") });
+  if (search.trim()) activeChips.push({ key: "q", label: `"${search.trim()}"`, clear: () => setSearch("") });
+  if (onSale) activeChips.push({ key: "sale", label: "On sale", clear: () => setOnSale(false) });
+  if (inStock) activeChips.push({ key: "stock", label: "In stock", clear: () => setInStock(false) });
+  if (minPrice !== "") activeChips.push({ key: "min", label: `Min Rs. ${Number(minPrice).toLocaleString("en-PK")}`, clear: () => setMinPrice("") });
+  if (maxPrice !== "") activeChips.push({ key: "max", label: `Max Rs. ${Number(maxPrice).toLocaleString("en-PK")}`, clear: () => setMaxPrice("") });
+
+  const pricePresets = [
+    { label: "Under 2,000", min: "", max: "2000" },
+    { label: "2,000 – 10,000", min: "2000", max: "10000" },
+    { label: "10,000 – 50,000", min: "10000", max: "50000" },
+    { label: "Over 50,000", min: "50000", max: "" },
+  ];
 
   function formatPrice(price) {
     return Number(price).toLocaleString("en-PK");
@@ -167,8 +213,34 @@ export default function Products({ addToCart }) {
             type="text"
             placeholder="Search products, categories..."
             value={search}
-            onChange={(e) => setSearch(e.target.value)}
+            onChange={(e) => {
+              setSearch(e.target.value);
+              setShowSuggestions(true);
+            }}
+            onFocus={() => setShowSuggestions(true)}
+            onBlur={() => setTimeout(() => setShowSuggestions(false), 150)}
           />
+
+          {showSuggestions && suggestions.length > 0 && (
+            <ul className="shop-suggestions">
+              {suggestions.map((p) => (
+                <li key={p.id}>
+                  <button
+                    type="button"
+                    onMouseDown={(e) => e.preventDefault()}
+                    onClick={() => {
+                      setSearch(p.name);
+                      setShowSuggestions(false);
+                    }}
+                  >
+                    <Search size={14} />
+                    <span>{p.name}</span>
+                    <small>{p.category}</small>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
 
           {search && (
             <button
@@ -193,6 +265,8 @@ export default function Products({ addToCart }) {
             <option value="low">Price: Low to High</option>
             <option value="high">Price: High to Low</option>
             <option value="newest">Newest First</option>
+            <option value="discount">Biggest Discount</option>
+            <option value="rating">Top Rated</option>
           </select>
         </div>
 
@@ -268,6 +342,29 @@ export default function Products({ addToCart }) {
             </div>
           </div>
 
+          {/* OFFERS & AVAILABILITY */}
+          <div className="shop-filter-section">
+            <h4>Offers &amp; Availability</h4>
+            <div className="shop-toggle-list">
+              <button
+                type="button"
+                className={`shop-toggle ${onSale ? "active" : ""}`}
+                onClick={() => setOnSale((v) => !v)}
+                aria-pressed={onSale}
+              >
+                <Tag size={16} /> On sale
+              </button>
+              <button
+                type="button"
+                className={`shop-toggle ${inStock ? "active" : ""}`}
+                onClick={() => setInStock((v) => !v)}
+                aria-pressed={inStock}
+              >
+                <CheckCircle2 size={16} /> In stock only
+              </button>
+            </div>
+          </div>
+
           {/* PRICE FILTER */}
           <div className="shop-filter-section shop-price-filter">
             <h4>Price Range</h4>
@@ -276,6 +373,22 @@ export default function Products({ addToCart }) {
               Rs. {formatPrice(priceLimits.min)} – Rs.{" "}
               {formatPrice(priceLimits.max)}
             </p>
+
+            <div className="shop-price-presets">
+              {pricePresets.map((preset) => (
+                <button
+                  type="button"
+                  key={preset.label}
+                  className={minPrice === preset.min && maxPrice === preset.max ? "active" : ""}
+                  onClick={() => {
+                    setMinPrice(preset.min);
+                    setMaxPrice(preset.max);
+                  }}
+                >
+                  Rs. {preset.label}
+                </button>
+              ))}
+            </div>
 
             <div className="shop-price-inputs">
               <div>
@@ -359,6 +472,19 @@ export default function Products({ addToCart }) {
               </button>
             )}
           </div>
+
+          {activeChips.length > 0 && (
+            <div className="shop-active-chips">
+              {activeChips.map((chip) => (
+                <button type="button" key={chip.key} onClick={chip.clear} aria-label={`Remove filter ${chip.label}`}>
+                  {chip.label} <X size={13} />
+                </button>
+              ))}
+              <button type="button" className="clear-all" onClick={clearFilters}>
+                Clear all
+              </button>
+            </div>
+          )}
 
           {/* PRODUCTS GRID */}
           {loading ? (

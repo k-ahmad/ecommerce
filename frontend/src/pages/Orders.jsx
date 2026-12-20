@@ -555,6 +555,14 @@ export default function Orders() {
             <div className="order-product-info">
               <strong>{item.name}</strong>
 
+              {(item.size || item.color) && (
+                <span>
+                  {[item.size && `Size: ${item.size}`, item.color && `Colour: ${item.color}`]
+                    .filter(Boolean)
+                    .join(" · ")}
+                </span>
+              )}
+
               <span>
                 Quantity: {item.quantity}
               </span>

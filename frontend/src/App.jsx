@@ -178,6 +178,19 @@ function Store() {
       return;
     }
 
+    // Products with sizes or colours need a choice first (done on the product page)
+    const needsSize = product.sizes?.length > 0 && !product.size;
+    const needsColor = product.colors?.length > 0 && !product.color;
+    if (needsSize || needsColor) {
+      showToast({
+        title: "Choose an option",
+        text: `Please select a ${needsSize ? "size" : "colour"} for ${product.name}.`,
+        to: `/product/${product.id}`,
+        label: "Choose",
+      });
+      return;
+    }
+
     const existing = cart.find(
       (item) => String(item.id) === String(product.id),
     );
@@ -208,6 +221,8 @@ function Store() {
             ? {
                 ...item,
                 quantity: item.quantity + 1,
+                size: product.size || item.size,
+                color: product.color || item.color,
               }
             : item,
         ),

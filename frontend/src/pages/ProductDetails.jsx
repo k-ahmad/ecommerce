@@ -1,5 +1,7 @@
 
 import { addRecentlyViewed } from "../data/recentStore";
+import { discountPercent } from "../data/pricing";
+import { WHATSAPP_NUMBER } from "../data/storeInfo";
 import { useParams, Link, useNavigate } from "react-router-dom";
 import { useEffect, useState } from "react";
 
@@ -17,6 +19,7 @@ import {
   ShoppingBag,
   ChevronRight,
   Package,
+  MessageCircle,
 } from "lucide-react";
 
 export default function ProductDetails({ addToCart }) {
@@ -30,6 +33,11 @@ export default function ProductDetails({ addToCart }) {
     (p) => String(p.id) === String(id)
   );
 
+  const [activeImage, setActiveImage] = useState(0);
+  const [size, setSize] = useState("");
+  const [color, setColor] = useState("");
+  const [optionError, setOptionError] = useState("");
+
   const [reviews, setReviews] = useState([]);
   const [rating, setRating] = useState(5);
   const [reviewText, setReviewText] = useState("");
@@ -41,6 +49,10 @@ export default function ProductDetails({ addToCart }) {
   // Remember this product for the "Recently Viewed" section on Home
   useEffect(() => {
     addRecentlyViewed(id);
+    setActiveImage(0);
+    setSize("");
+    setColor("");
+    setOptionError("");
   }, [id]);
 
   // Load reviews from the server
@@ -76,6 +88,32 @@ export default function ProductDetails({ addToCart }) {
       </main>
     );
   }
+
+  const gallery = [product.image, ...(product.images || [])].filter(
+    (url, index, list) => url && list.indexOf(url) === index
+  );
+  const mainImage = gallery[activeImage] || gallery[0] || product.image;
+  const discount = discountPercent(product);
+  const sizes = product.sizes || [];
+  const colors = product.colors || [];
+
+  function handleAddToCart() {
+    if (sizes.length && !size) {
+      setOptionError("Please select a size.");
+      return;
+    }
+    if (colors.length && !color) {
+      setOptionError("Please select a colour.");
+      return;
+    }
+    setOptionError("");
+    addToCart({ ...product, size, color });
+  }
+
+  const whatsappText = encodeURIComponent(
+    `Hello NovaStore, I am interested in "${product.name}" (Rs. ${Number(product.price).toLocaleString("en-PK")}).\n${window.location.href}`
+  );
+  const whatsappLink = `https://wa.me/${WHATSAPP_NUMBER}?text=${whatsappText}`;
 
   const averageRating =
     reviews.length > 0
@@ -153,7 +191,7 @@ export default function ProductDetails({ addToCart }) {
 
           <div className="pd-image-box">
             <img
-              src={product.image}
+              src={mainImage}
               alt={product.name}
             />
 
@@ -163,6 +201,22 @@ export default function ProductDetails({ addToCart }) {
               </span>
             )}
           </div>
+
+          {gallery.length > 1 && (
+            <div className="pd-thumbs">
+              {gallery.map((url, index) => (
+                <button
+                  type="button"
+                  key={url}
+                  className={index === activeImage ? "active" : ""}
+                  onClick={() => setActiveImage(index)}
+                  aria-label={`Show image ${index + 1}`}
+                >
+                  <img src={url} alt="" />
+                </button>
+              ))}
+            </div>
+          )}
 
           {/* DESCRIPTION */}
           <div className="pd-description-box">
@@ -259,6 +313,8 @@ export default function ProductDetails({ addToCart }) {
                 Rs. {Number(product.oldPrice).toLocaleString("en-PK")}
               </del>
             )}
+
+            {discount > 0 && <span className="pd-discount">-{discount}%</span>}
           </div>
 
           <div className="pd-divider" />
@@ -303,12 +359,57 @@ export default function ProductDetails({ addToCart }) {
             {product.description}
           </p>
 
+          {/* SIZE / COLOUR OPTIONS */}
+          {sizes.length > 0 && (
+            <div className="pd-options">
+              <span>Size{size && `: ${size}`}</span>
+              <div>
+                {sizes.map((item) => (
+                  <button
+                    type="button"
+                    key={item}
+                    className={size === item ? "active" : ""}
+                    onClick={() => {
+                      setSize(item);
+                      setOptionError("");
+                    }}
+                  >
+                    {item}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {colors.length > 0 && (
+            <div className="pd-options">
+              <span>Colour{color && `: ${color}`}</span>
+              <div>
+                {colors.map((item) => (
+                  <button
+                    type="button"
+                    key={item}
+                    className={color === item ? "active" : ""}
+                    onClick={() => {
+                      setColor(item);
+                      setOptionError("");
+                    }}
+                  >
+                    {item}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {optionError && <p className="pd-option-error">{optionError}</p>}
+
           {/* ADD TO CART */}
           <button
             type="button"
             className="pd-add-cart"
             disabled={Number(product.stock) <= 0}
-            onClick={() => addToCart(product)}
+            onClick={handleAddToCart}
           >
             <ShoppingBag size={20} />
 
@@ -316,6 +417,16 @@ export default function ProductDetails({ addToCart }) {
               ? "Out of Stock"
               : "Add To Cart"}
           </button>
+
+          <a
+            className="pd-whatsapp"
+            href={whatsappLink}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <MessageCircle size={20} />
+            Order / ask on WhatsApp
+          </a>
 
           <div className="pd-delivery-note">
             <Package size={18} />

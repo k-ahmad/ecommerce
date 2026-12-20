@@ -87,6 +87,16 @@ def test_search_filter_sort(client):
     assert r.status_code == 200
 
 
+def test_on_sale_filter_only_returns_discounted_products(client):
+    r = client.get("/api/products", query_string={"onSale": "true", "limit": 500})
+    assert r.status_code == 200
+    items = r.json["data"]
+    assert items, "seed data should contain discounted products"
+    assert all(p.get("oldPrice") and p["oldPrice"] > p["price"] for p in items)
+    total = client.get("/api/products", query_string={"limit": 500}).json["pagination"]["total"]
+    assert r.json["pagination"]["total"] <= total
+
+
 def test_admin_product_crud(client):
     h = login(client, *ADMIN)
     r = client.post("/api/products", headers=h, json={
@@ -102,6 +112,40 @@ def test_admin_product_crud(client):
     assert client.delete(f"/api/products/{pid}", headers=h).status_code == 200
     assert client.get(f"/api/products/{pid}").status_code == 404
     assert client.get("/api/products/not-an-id").status_code == 400
+
+
+def test_gallery_sizes_colors_and_order_options(client):
+    admin = login(client, *ADMIN)
+    r = client.post("/api/products", headers=admin, json={
+        "name": "Test Shirt", "category": "Lifestyle", "price": 1500, "stock": 5,
+        "images": ["https://example.com/1.jpg", "https://example.com/2.jpg"],
+        "sizes": "S, M, L", "colors": ["Black", "Blue"],
+    })
+    assert r.status_code == 201, r.json
+    shirt = r.json["data"]
+    assert shirt["images"] == ["https://example.com/1.jpg", "https://example.com/2.jpg"]
+    assert shirt["sizes"] == ["S", "M", "L"]
+    bad = client.post("/api/products", headers=admin, json={
+        "name": "Bad", "category": "Lifestyle", "price": 10, "stock": 1, "images": ["not-a-url"],
+    })
+    assert bad.status_code == 400
+
+    h = register(client)
+    base = {"customer": CUSTOMER}
+    # A size and colour are required when the product has them
+    r = client.post("/api/orders", headers=h, json={**base, "items": [{"productId": shirt["id"], "quantity": 1}]})
+    assert r.status_code == 400 and "size" in r.json["error"]
+    r = client.post("/api/orders", headers=h, json={**base, "items": [
+        {"productId": shirt["id"], "quantity": 1, "size": "XXL", "color": "Black"}]})
+    assert r.status_code == 400
+    # Nothing was reserved by the failed orders
+    assert client.get(f"/api/products/{shirt['id']}").json["data"]["stock"] == 5
+    r = client.post("/api/orders", headers=h, json={**base, "items": [
+        {"productId": shirt["id"], "quantity": 2, "size": "M", "color": "Blue"}]})
+    assert r.status_code == 201, r.json
+    item = r.json["data"]["items"][0]
+    assert (item["size"], item["color"]) == ("M", "Blue")
+    assert client.get(f"/api/products/{shirt['id']}").json["data"]["stock"] == 3
 
 
 def test_order_uses_server_price_and_reduces_stock(client):

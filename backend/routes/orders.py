@@ -208,12 +208,17 @@ def place_order(user):
 
     # If the same product appears twice, add up the quantity
     quantities = {}
+    options = {}  # chosen size / colour per product
     for raw in raw_items:
         if not isinstance(raw, dict):
             raise ApiError("Invalid cart item.", 400)
         oid = to_object_id(raw.get("productId") or raw.get("id"), "product id")
         qty = to_number(raw.get("quantity"), "Quantity", minimum=1, integer=True)
         quantities[oid] = quantities.get(oid, 0) + qty
+        options[oid] = {
+            "size": str(raw.get("size") or "").strip()[:20],
+            "color": str(raw.get("color") or "").strip()[:20],
+        }
 
     if len(quantities) > 50:
         raise ApiError("Too many different products in one order.", 400)
@@ -224,6 +229,17 @@ def place_order(user):
 
     try:
         for oid, qty in quantities.items():
+            # Check the chosen size / colour before touching the stock
+            current = db.products.find_one({"_id": oid})
+            chosen = options.get(oid, {})
+            if current:
+                for key, label in (("size", "size"), ("color", "colour")):
+                    available = current.get(f"{key}s") or []
+                    if available and chosen.get(key) not in available:
+                        raise ApiError(f"Please choose a {label} for {current['name']}.", 400)
+                    if not available:
+                        chosen[key] = ""
+
             product = db.products.find_one_and_update(
                 {"_id": oid, "stock": {"$gte": qty}},
                 {"$inc": {"stock": -qty}},
@@ -247,6 +263,8 @@ def place_order(user):
                 "category": product.get("category", ""),
                 "price": product["price"],
                 "quantity": qty,
+                "size": chosen.get("size", ""),
+                "color": chosen.get("color", ""),
                 "lineTotal": product["price"] * qty,
             })
 

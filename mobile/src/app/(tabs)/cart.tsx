@@ -69,6 +69,11 @@ export default function Cart() {
             </Pressable>
             <View style={{ flex: 1, gap: 4 }}>
               <Text style={styles.name} numberOfLines={2}>{item.name}</Text>
+              {!!(item.size || item.color) && (
+                <Text style={{ color: colors.muted, fontSize: 12 }}>
+                  {[(item.size && `Size: ${item.size}`), (item.color && `Colour: ${item.color}`)].filter(Boolean).join(' · ')}
+                </Text>
+              )}
               <Text style={styles.price}>{money(item.price)}</Text>
               <View style={styles.qtyRow}>
                 <Pressable

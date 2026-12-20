@@ -28,6 +28,31 @@ def positive_int(value, default):
     return int(value) if value.isdigit() and int(value) > 0 else default
 
 
+def clean_list(value, label, max_items, max_len, urls=False):
+    """Accept a list or a comma/newline separated text and return a clean list of strings."""
+    if value in (None, ""):
+        return []
+    if isinstance(value, str):
+        value = re.split(r"[\n,]+", value) if not urls else value.splitlines()
+    if not isinstance(value, list):
+        raise ApiError(f"{label} must be a list.", 400)
+
+    result = []
+    for item in value:
+        text = str(item or "").strip()
+        if not text or text in result:
+            continue
+        if len(text) > max_len:
+            raise ApiError(f"Each item in {label} is too long.", 400)
+        if urls and not text.startswith(("http://", "https://")):
+            raise ApiError(f"{label} must be valid http(s) URLs.", 400)
+        result.append(text)
+
+    if len(result) > max_items:
+        raise ApiError(f"{label}: at most {max_items} items are allowed.", 400)
+    return result
+
+
 def product_from_body(data, partial=False):
     """Validate the data sent by the admin and build a clean product."""
     if not partial:
@@ -59,6 +84,13 @@ def product_from_body(data, partial=False):
     for field, limit in (("description", 2000), ("image", 1000), ("badge", 30)):
         if field in data:
             product[field] = str(data[field] or "").strip()[:limit]
+
+    if "images" in data:
+        product["images"] = clean_list(data["images"], "Gallery images", 6, 1000, urls=True)
+    if "sizes" in data:
+        product["sizes"] = clean_list(data["sizes"], "Sizes", 12, 20)
+    if "colors" in data:
+        product["colors"] = clean_list(data["colors"], "Colours", 12, 20)
 
     if "image" in product and product["image"] and not product["image"].startswith(("http://", "https://")):
         raise ApiError("Image must be a valid http(s) URL.", 400)
@@ -95,6 +127,10 @@ def list_products():
 
     if args.get("inStock") == "true":
         query["stock"] = {"$gt": 0}
+
+    if args.get("onSale") == "true":
+        # Only products whose old price is higher than the current price
+        query["$expr"] = {"$gt": ["$oldPrice", "$price"]}
 
     page = positive_int(args.get("page"), default=1)
     limit = min(500, positive_int(args.get("limit"), default=12))

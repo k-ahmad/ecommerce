@@ -55,6 +55,11 @@ export default function OrderDetails() {
             {i.image ? <Image source={{ uri: i.image }} style={styles.img} contentFit="cover" /> : <View style={[styles.img, { backgroundColor: colors.surface2 }]} />}
             <View style={{ flex: 1 }}>
               <Text style={{ color: '#fff', fontWeight: '600' }} numberOfLines={2}>{i.name}</Text>
+              {!!(i.size || i.color) && (
+                <Text style={styles.muted}>
+                  {[(i.size && `Size: ${i.size}`), (i.color && `Colour: ${i.color}`)].filter(Boolean).join(' · ')}
+                </Text>
+              )}
               <Text style={styles.muted}>{money(i.price)} × {i.quantity}</Text>
             </View>
             <Text style={{ color: '#fff', fontWeight: '700' }}>{money(i.lineTotal)}</Text>

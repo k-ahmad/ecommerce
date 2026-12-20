@@ -3405,6 +3405,7 @@
 }
 
 .shop-search-box {
+  position: relative;
   flex: 1;
   min-width: 0;
   height: 47px;
@@ -5204,3 +5205,113 @@ select:-webkit-autofill {
     grid-template-columns: 1fr;
   }
 }
+
+
+/* ---------- Shop: suggestions, toggles, chips ---------- */
+.shop-suggestions {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  right: 0;
+  z-index: 30;
+  margin: 0;
+  padding: 6px;
+  list-style: none;
+  background: #151519;
+  border: 1px solid #33333b;
+  border-radius: 10px;
+  box-shadow: 0 14px 30px rgba(0, 0, 0, 0.45);
+}
+.shop-suggestions button {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px;
+  background: transparent;
+  border: 0;
+  border-radius: 7px;
+  color: #fff;
+  text-align: left;
+  cursor: pointer;
+}
+.shop-suggestions button:hover { background: #22222a; }
+.shop-suggestions button span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.shop-suggestions button small { color: var(--muted, #9a9aa5); }
+
+.shop-toggle-list { display: flex; flex-direction: column; gap: 8px; }
+.shop-toggle {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 11px 13px;
+  background: #0e0e12;
+  border: 1px solid #33333b;
+  border-radius: 8px;
+  color: #fff;
+  font-weight: 600;
+  cursor: pointer;
+}
+.shop-toggle.active { background: #a3e635; border-color: #a3e635; color: #111; }
+
+.shop-price-presets { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 12px; }
+.shop-price-presets button {
+  padding: 6px 10px;
+  background: #0e0e12;
+  border: 1px solid #33333b;
+  border-radius: 999px;
+  color: #ddd;
+  font-size: 12px;
+  cursor: pointer;
+}
+.shop-price-presets button.active { border-color: #a3e635; color: #a3e635; }
+
+.shop-active-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
+.shop-active-chips button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  background: rgba(163, 230, 53, 0.12);
+  border: 1px solid rgba(163, 230, 53, 0.4);
+  border-radius: 999px;
+  color: #a3e635;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.shop-active-chips button.clear-all { background: transparent; border-color: #33333b; color: #bbb; }
+
+
+/* ---------- Product page: gallery, options, WhatsApp ---------- */
+.pd-thumbs { display: flex; gap: 10px; margin-top: 12px; flex-wrap: wrap; }
+.pd-thumbs button {
+  width: 72px; height: 72px; padding: 0; overflow: hidden; cursor: pointer;
+  background: #17171d; border: 2px solid #292930; border-radius: 10px;
+}
+.pd-thumbs button.active { border-color: #a3e635; }
+.pd-thumbs img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+.pd-discount {
+  background: #ef4444; color: #fff; font-size: 13px; font-weight: 800;
+  padding: 4px 9px; border-radius: 6px; margin-left: 10px;
+}
+
+.pd-options { margin: 4px 0 14px; }
+.pd-options > span { display: block; font-weight: 700; margin-bottom: 8px; }
+.pd-options > div { display: flex; flex-wrap: wrap; gap: 8px; }
+.pd-options button {
+  min-width: 46px; padding: 9px 14px; cursor: pointer; color: #fff;
+  background: #0e0e12; border: 1px solid #33333b; border-radius: 8px; font-weight: 600;
+}
+.pd-options button.active { background: #a3e635; border-color: #a3e635; color: #111; }
+.pd-option-error { color: #f87171; font-size: 14px; margin: 0 0 10px; }
+
+.pd-whatsapp {
+  display: flex; align-items: center; justify-content: center; gap: 9px;
+  margin-top: 12px; padding: 14px; border-radius: 10px; font-weight: 700;
+  background: #25d366; color: #0b1f12; text-decoration: none;
+}
+.pd-whatsapp:hover { filter: brightness(1.06); }
+
+.item-options { display: block; color: var(--muted, #9a9aa5); margin: 2px 0 6px; }

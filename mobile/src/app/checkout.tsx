@@ -89,7 +89,7 @@ export default function Checkout() {
             city: form.city.trim(),
             address: form.address.trim(),
           },
-          items: items.map((i) => ({ productId: i.id, quantity: i.quantity })),
+          items: items.map((i) => ({ productId: i.id, quantity: i.quantity, size: i.size, color: i.color })),
           couponCode: coupon?.code,
         },
       });
@@ -125,7 +125,7 @@ export default function Checkout() {
           <Text style={styles.boxTitle}>Order Summary</Text>
           {items.map((i) => (
             <View key={i.id} style={styles.line}>
-              <Text style={styles.lineName} numberOfLines={1}>{i.name} × {i.quantity}</Text>
+              <Text style={styles.lineName} numberOfLines={1}>{i.name}{i.size ? ` (${i.size}` : ''}{i.color ? `${i.size ? ', ' : ' ('}${i.color}` : ''}{i.size || i.color ? ')' : ''} × {i.quantity}</Text>
               <Text style={styles.lineVal}>{money(i.price * i.quantity)}</Text>
             </View>
           ))}

@@ -6,7 +6,7 @@ import { invalidateProducts } from "./productStore";
  {
    id, status: "Pending"|"Shipped"|"Delivered"|"Cancelled",
    customer: { name, phone, city, address, email },
-   items: [{ productId, name, image, category, price, quantity, lineTotal }],
+   items: [{ productId, name, image, category, price, quantity, size, color, lineTotal }],
    subtotal, discount, deliveryFee, total,
    coupon: { code, type, value } | null,
    paymentMethod, email, created_at, updated_at
@@ -19,7 +19,12 @@ export async function placeOrder({ customer, cart, couponCode }) {
     method: "POST",
     body: {
       customer,
-      items: cart.map((item) => ({ productId: String(item.id), quantity: item.quantity })),
+      items: cart.map((item) => ({
+        productId: String(item.id),
+        quantity: item.quantity,
+        size: item.size || undefined,
+        color: item.color || undefined,
+      })),
       couponCode: couponCode || undefined,
     },
   });
