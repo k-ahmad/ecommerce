@@ -8,11 +8,17 @@ import { ToastProvider } from '@/context/ToastContext';
 import { CartProvider } from '@/context/CartContext';
 import { WishlistProvider } from '@/context/WishlistContext';
 import { Loading } from '@/components/ui';
+import { loadStoreSettings } from '@/lib/store';
 import { colors } from '@/constants/theme';
 
 function Gate() {
   const { ready } = useAuth();
   const router = useRouter();
+
+  // Delivery fee and contact details set by the admin
+  useEffect(() => {
+    loadStoreSettings();
+  }, []);
   const lastResponse = Notifications.useLastNotificationResponse();
 
   // Open the right screen when a notification is tapped
@@ -47,6 +53,8 @@ function Gate() {
       <Stack.Screen name="login" options={{ title: 'Login' }} />
       <Stack.Screen name="register" options={{ title: 'Create Account' }} />
       <Stack.Screen name="forgot-password" options={{ title: 'Forgot Password' }} />
+      <Stack.Screen name="notifications" options={{ title: 'Notifications' }} />
+      <Stack.Screen name="settings" options={{ title: 'Settings' }} />
       <Stack.Screen name="contact" options={{ title: 'Contact Us' }} />
       <Stack.Screen name="admin" options={{ headerShown: false }} />
     </Stack>

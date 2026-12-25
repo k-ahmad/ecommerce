@@ -3,6 +3,7 @@ import CouponManagement from "../components/CouponManagement";
 import RequestsManagement from "../components/RequestsManagement";
 import PaymentSettings from "../components/PaymentSettings";
 import ImageUploader from "../components/ImageUploader";
+import StoreSettings from "../components/StoreSettings";
 import { updatePaymentStatus } from "../data/paymentStore";
 import { useEffect, useMemo, useState } from "react";
 import {
@@ -556,6 +557,9 @@ export default function Admin() {
 
       {/* RETURNS AND COMPLAINTS */}
       <RequestsManagement />
+
+      {/* STORE SETTINGS */}
+      <StoreSettings />
 
       {/* PAYMENT METHODS */}
       <PaymentSettings />

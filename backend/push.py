@@ -6,6 +6,7 @@ import urllib.request
 from flask import current_app
 
 from extensions import get_db
+from utils import now
 
 EXPO_URL = "https://exp.host/--/api/v2/push/send"
 
@@ -27,6 +28,7 @@ def post_messages(messages):
 
 def notify(title, body, user_id=None, role=None, data=None):
     """Notify one user (user_id) or all users with a role (e.g. "admin").
+    The notification is saved in the in-app inbox and also pushed to the phones.
     A failure here must never break the request, so errors are only logged."""
     try:
         query = {}
@@ -36,6 +38,17 @@ def notify(title, body, user_id=None, role=None, data=None):
             query["role"] = role
         if not query:
             return
+
+        # Inbox entry (shown in the Notifications screen)
+        get_db().notifications.insert_one({
+            "user_id": user_id,
+            "role": role,
+            "title": title,
+            "body": body,
+            "to": (data or {}).get("to", ""),
+            "read_by": [],
+            "created_at": now(),
+        })
 
         tokens = [row["token"] for row in get_db().push_tokens.find(query)]
         if not tokens:

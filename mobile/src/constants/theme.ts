@@ -15,5 +15,3 @@ export const colors = {
 
 export const radius = { sm: 10, md: 14, lg: 20, pill: 999 };
 
-export const FREE_DELIVERY_ABOVE = 5000;
-export const DELIVERY_FEE = 250;

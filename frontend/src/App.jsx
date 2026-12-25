@@ -9,6 +9,8 @@ import {
 } from "react-router-dom";
 
 import Navbar from "./components/Navbar";
+import Notifications from "./pages/Notifications";
+import { loadStore } from "./data/storeInfo";
 import Footer from "./components/Footer";
 
 import Home from "./pages/Home";
@@ -102,6 +104,11 @@ function Store() {
   const [cart, setCart] = useState(() => loadCart(currentUserId()));
   const productsRef = useRef([]);
   const cartOwner = useRef(userId);
+
+  // Delivery fee and contact details set by the admin
+  useEffect(() => {
+    loadStore();
+  }, []);
 
   // Switch the user on login / logout
   useEffect(() => {
@@ -370,6 +377,8 @@ function Store() {
         <Route path="/account" element={<Account />} />
 
         <Route path="/orders" element={<Orders />} />
+
+        <Route path="/notifications" element={<Notifications />} />
 
         <Route path="/contact" element={<Contact />} />
 

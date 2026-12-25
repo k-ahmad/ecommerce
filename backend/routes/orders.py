@@ -9,7 +9,7 @@ from pymongo.errors import DuplicateKeyError
 
 from extensions import get_db
 from push import notify
-from routes.settings import COD, load_methods, ready
+from routes.settings import COD, load_methods, load_store, ready
 from utils import (
     ApiError, admin_required, get_json, login_required, now, ok,
     require_fields, serialize, to_number, to_object_id,
@@ -289,8 +289,8 @@ def place_order(user):
             coupon, discount = find_valid_coupon(data["couponCode"], subtotal)
             coupon_info = {"code": coupon["code"], "type": coupon["type"], "value": coupon["value"]}
 
-        cfg = current_app.config
-        delivery = 0 if subtotal >= cfg["FREE_DELIVERY_ABOVE"] else cfg["DELIVERY_FEE"]
+        store = load_store()
+        delivery = 0 if subtotal >= store["freeDeliveryAbove"] else store["deliveryFee"]
 
         order = {
             "user_id": user["_id"],
@@ -412,7 +412,14 @@ def cancel_order(user, order_id):
     if order["status"] != "Pending":
         raise ApiError("Only pending orders can be cancelled.", 409)
 
-    return ok(serialize(set_status(order, "Cancelled")))
+    cancelled = set_status(order, "Cancelled")
+    notify(
+        "Order cancelled",
+        f"{cancelled['customer']['name']} cancelled order #{str(cancelled['_id'])[-6:].upper()}.",
+        role="admin",
+        data={"to": "/admin/orders"},
+    )
+    return ok(serialize(cancelled))
 
 
 PAYMENT_STATUSES = ["Unpaid", "Awaiting Verification", "Paid", "Rejected"]

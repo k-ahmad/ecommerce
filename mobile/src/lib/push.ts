@@ -21,6 +21,7 @@ Notifications.setNotificationHandler({
 export async function enablePush(): Promise<void> {
   try {
     if (!Device.isDevice) return; // emulators cannot receive push
+    if ((await AsyncStorage.getItem('ns_push_enabled')) === 'off') return; // turned off in Settings
 
     if (Platform.OS === 'android') {
       await Notifications.setNotificationChannelAsync('default', {

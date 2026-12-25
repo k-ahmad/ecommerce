@@ -237,3 +237,34 @@ def unregister_push_token(user):
     token = get_json().get("token")
     get_db().push_tokens.delete_one({"token": token, "user_id": user["_id"]})
     return ok(message="Notifications disabled.")
+
+
+# ---------------- NOTIFICATION INBOX ----------------
+
+def inbox_query(user):
+    return {"$or": [{"user_id": user["_id"]}, {"role": user.get("role", "customer"), "user_id": None}]}
+
+
+@bp.get("/notifications")
+@login_required
+def my_notifications(user):
+    db = get_db()
+    query = inbox_query(user)
+    rows = list(db.notifications.find(query).sort("created_at", DESCENDING).limit(50))
+    unread = db.notifications.count_documents({"$and": [query, {"read_by": {"$ne": user["_id"]}}]})
+
+    items = []
+    for row in rows:
+        item = serialize(row)
+        item["read"] = user["_id"] in row.get("read_by", [])
+        for key in ("read_by", "user_id", "role"):
+            item.pop(key, None)
+        items.append(item)
+    return ok({"items": items, "unread": unread})
+
+
+@bp.post("/notifications/read")
+@login_required
+def mark_notifications_read(user):
+    get_db().notifications.update_many(inbox_query(user), {"$addToSet": {"read_by": user["_id"]}})
+    return ok(message="All notifications marked as read.")

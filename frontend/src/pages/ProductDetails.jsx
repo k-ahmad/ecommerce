@@ -1,7 +1,7 @@
 
 import { addRecentlyViewed } from "../data/recentStore";
 import { discountPercent } from "../data/pricing";
-import { WHATSAPP_NUMBER } from "../data/storeInfo";
+import { useStore } from "../data/storeInfo";
 import { useParams, Link, useNavigate } from "react-router-dom";
 import { useEffect, useState } from "react";
 
@@ -33,6 +33,7 @@ export default function ProductDetails({ addToCart }) {
     (p) => String(p.id) === String(id)
   );
 
+  const { whatsapp } = useStore();
   const [activeImage, setActiveImage] = useState(0);
   const [size, setSize] = useState("");
   const [color, setColor] = useState("");
@@ -113,7 +114,7 @@ export default function ProductDetails({ addToCart }) {
   const whatsappText = encodeURIComponent(
     `Hello NovaStore, I am interested in "${product.name}" (Rs. ${Number(product.price).toLocaleString("en-PK")}).\n${window.location.href}`
   );
-  const whatsappLink = `https://wa.me/${WHATSAPP_NUMBER}?text=${whatsappText}`;
+  const whatsappLink = `https://wa.me/${whatsapp}?text=${whatsappText}`;
 
   const averageRating =
     reviews.length > 0

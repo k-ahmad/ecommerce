@@ -78,3 +78,58 @@ def upload_config(admin):
     cloud = current_app.config.get("CLOUDINARY_CLOUD_NAME", "")
     preset = current_app.config.get("CLOUDINARY_UPLOAD_PRESET", "")
     return ok({"enabled": bool(cloud and preset), "cloudName": cloud, "uploadPreset": preset})
+
+
+# ---------------- STORE SETTINGS (delivery, contact) ----------------
+
+def load_store():
+    """Store settings: values saved by the admin, with the .env values as defaults."""
+    cfg = current_app.config
+    saved = (get_db().settings.find_one({"_id": "store"}) or {}).get("values", {})
+    return {
+        "deliveryFee": saved.get("deliveryFee", cfg["DELIVERY_FEE"]),
+        "freeDeliveryAbove": saved.get("freeDeliveryAbove", cfg["FREE_DELIVERY_ABOVE"]),
+        "whatsapp": saved.get("whatsapp", "923322083983"),
+        "phone": saved.get("phone", "+923322083983"),
+        "email": saved.get("email", "kashiinformation@gmail.com"),
+    }
+
+
+@bp.get("/settings/store")
+def public_store_settings():
+    return ok(load_store())
+
+
+@bp.put("/admin/settings/store")
+@admin_required
+def save_store_settings(admin):
+    data = get_json()
+    values = load_store()
+
+    for key in ("deliveryFee", "freeDeliveryAbove"):
+        if key in data:
+            try:
+                number = int(data[key])
+            except (TypeError, ValueError):
+                raise ApiError(f"{key} must be a whole number.", 400)
+            if not 0 <= number <= 1_000_000:
+                raise ApiError(f"{key} must be between 0 and 1,000,000.", 400)
+            values[key] = number
+
+    if "whatsapp" in data:
+        digits = "".join(ch for ch in str(data["whatsapp"]) if ch.isdigit())
+        if digits and not 10 <= len(digits) <= 15:
+            raise ApiError("WhatsApp number must be 10 to 15 digits with country code (e.g. 923001234567).", 400)
+        values["whatsapp"] = digits
+
+    if "phone" in data:
+        values["phone"] = str(data["phone"] or "").strip()[:20]
+
+    if "email" in data:
+        email = str(data["email"] or "").strip()[:80]
+        if email and ("@" not in email or "." not in email.split("@")[-1]):
+            raise ApiError("Please enter a valid email address.", 400)
+        values["email"] = email
+
+    get_db().settings.update_one({"_id": "store"}, {"$set": {"values": values}}, upsert=True)
+    return ok(load_store())

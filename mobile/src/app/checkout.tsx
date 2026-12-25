@@ -7,11 +7,13 @@ import { useCart } from '@/context/CartContext';
 import { api, money } from '@/lib/api';
 import type { Order, PaymentMethod } from '@/lib/types';
 import { Button, Empty, Field, SectionTitle } from '@/components/ui';
-import { colors, DELIVERY_FEE, FREE_DELIVERY_ABOVE, radius } from '@/constants/theme';
+import { colors, radius } from '@/constants/theme';
+import { useStoreSettings } from '@/lib/store';
 
 export default function Checkout() {
   const { user } = useAuth();
   const cart = useCart();
+  const { deliveryFee: DELIVERY_FEE, freeDeliveryAbove: FREE_DELIVERY_ABOVE } = useStoreSettings();
   const router = useRouter();
   const [form, setForm] = useState({ name: '', phone: '', city: '', address: '' });
   const [couponText, setCouponText] = useState('');

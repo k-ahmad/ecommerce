@@ -74,6 +74,8 @@ export default function Account() {
 
   const links: { icon: keyof typeof Ionicons.glyphMap; label: string; to: Href }[] = [
     { icon: 'receipt-outline', label: 'My Orders', to: '/orders' },
+    { icon: 'notifications-outline', label: 'Notifications', to: '/notifications' },
+    { icon: 'settings-outline', label: 'Settings', to: '/settings' },
     { icon: 'chatbubble-ellipses-outline', label: 'Contact Us', to: '/contact' },
   ];
   if (user.role === 'admin') links.unshift({ icon: 'shield-checkmark-outline', label: 'Admin Panel', to: '/admin' });

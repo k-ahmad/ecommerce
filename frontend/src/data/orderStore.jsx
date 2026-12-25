@@ -1,3 +1,4 @@
+import { getStore } from "./storeInfo";
 import { apiData } from "../api/client";
 import { invalidateProducts } from "./productStore";
 
@@ -62,12 +63,10 @@ export async function updateOrderStatus(orderId, status) {
   return order;
 }
 
-// Keep these in sync with FREE_DELIVERY_ABOVE and DELIVERY_FEE in the backend .env
-export const FREE_DELIVERY_ABOVE = Number(import.meta.env.VITE_FREE_DELIVERY_ABOVE || 5000);
-export const DELIVERY_FEE = Number(import.meta.env.VITE_DELIVERY_FEE || 250);
-
+// The fee and the free-delivery limit are set by the admin (Admin > Store Settings)
 export function deliveryFeeFor(subtotal) {
-  return subtotal >= FREE_DELIVERY_ABOVE ? 0 : DELIVERY_FEE;
+  const { freeDeliveryAbove, deliveryFee } = getStore();
+  return subtotal >= freeDeliveryAbove ? 0 : deliveryFee;
 }
 
 export const ORDER_STATUSES = ["Pending", "Shipped", "Delivered", "Cancelled"];

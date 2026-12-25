@@ -288,6 +288,62 @@ def test_upload_config_is_admin_only(client):
     assert cfg == {"enabled": True, "cloudName": "demo", "uploadPreset": "novastore"}
 
 
+def test_notification_inbox(client, monkeypatch):
+    import push
+    monkeypatch.setattr(push, "post_messages", lambda messages: None)
+    admin = login(client, *ADMIN)
+    h = register(client)
+    p = first_product(client, category="Electronics")
+
+    order = client.post("/api/orders", headers=h, json={
+        "customer": CUSTOMER, "items": [{"productId": p["id"], "quantity": 1}]}).json["data"]
+    # Admin sees the new order, the customer sees nothing yet
+    box = client.get("/api/notifications", headers=admin).json["data"]
+    assert box["unread"] == 1 and box["items"][0]["title"] == "New order" and box["items"][0]["read"] is False
+    assert client.get("/api/notifications", headers=h).json["data"]["items"] == []
+
+    client.put(f"/api/admin/orders/{order['id']}/status", headers=admin, json={"status": "Shipped"})
+    client.put(f"/api/admin/orders/{order['id']}/payment", headers=admin, json={"paymentStatus": "Paid"})
+    mine = client.get("/api/notifications", headers=h).json["data"]
+    assert mine["unread"] == 2
+    assert {x["title"] for x in mine["items"]} == {"Order Shipped", "Payment update"}
+
+    client.post("/api/notifications/read", headers=h)
+    assert client.get("/api/notifications", headers=h).json["data"]["unread"] == 0
+    assert client.get("/api/notifications", headers=admin).json["data"]["unread"] == 1  # admin's own state
+
+    # A customer cancelling tells the admin
+    second = client.post("/api/orders", headers=h, json={
+        "customer": CUSTOMER, "items": [{"productId": p["id"], "quantity": 1}]}).json["data"]
+    assert client.post(f"/api/orders/{second['id']}/cancel", headers=h).status_code == 200
+    titles = [x["title"] for x in client.get("/api/notifications", headers=admin).json["data"]["items"]]
+    assert "Order cancelled" in titles
+    assert client.get("/api/notifications").status_code == 401
+
+
+def test_store_settings_change_delivery_fee(client):
+    admin = login(client, *ADMIN)
+    h = register(client)
+    p = first_product(client, category="Electronics")
+    body = {"customer": CUSTOMER, "items": [{"productId": p["id"], "quantity": 1}]}
+
+    default = client.get("/api/settings/store").json["data"]
+    assert default["deliveryFee"] == 250 and default["freeDeliveryAbove"] == 5000
+
+    assert client.put("/api/admin/settings/store", headers=h, json={"deliveryFee": 1}).status_code == 403
+    assert client.put("/api/admin/settings/store", headers=admin, json={"deliveryFee": "abc"}).status_code == 400
+    assert client.put("/api/admin/settings/store", headers=admin, json={"whatsapp": "123"}).status_code == 400
+
+    r = client.put("/api/admin/settings/store", headers=admin, json={
+        "deliveryFee": 400, "freeDeliveryAbove": 10**6, "whatsapp": "+92 300 1234567", "phone": "+923001234567"})
+    assert r.status_code == 200
+    saved = client.get("/api/settings/store").json["data"]
+    assert (saved["deliveryFee"], saved["whatsapp"]) == (400, "923001234567")
+
+    order = client.post("/api/orders", headers=h, json=body).json["data"]
+    assert order["deliveryFee"] == 400  # the server uses the new fee
+
+
 def test_order_uses_server_price_and_reduces_stock(client):
     h = register(client)
     p = first_product(client, category="Electronics")

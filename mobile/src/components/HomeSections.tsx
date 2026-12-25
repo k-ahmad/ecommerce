@@ -6,7 +6,8 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
-import { colors, FREE_DELIVERY_ABOVE, radius } from '@/constants/theme';
+import { colors, radius } from '@/constants/theme';
+import { useStoreSettings } from '@/lib/store';
 import { money } from '@/lib/api';
 import { couponLabel, discountPercent } from '@/lib/pricing';
 import type { Coupon, Product } from '@/lib/types';
@@ -35,6 +36,7 @@ export function PromoBanners({ products, coupons, onDeals, onCoupons }: {
   onCoupons: () => void;
 }) {
   const router = useRouter();
+  const { freeDeliveryAbove: FREE_DELIVERY_ABOVE } = useStoreSettings();
   const { width } = useWindowDimensions();
   const slideW = width - 32;
   const ref = useRef<React.ComponentRef<typeof ScrollView>>(null);
@@ -68,7 +70,7 @@ export function PromoBanners({ products, coupons, onDeals, onCoupons }: {
       });
     }
     return list;
-  }, [products, coupons, router, onDeals, onCoupons]);
+  }, [products, coupons, router, onDeals, onCoupons, FREE_DELIVERY_ABOVE]);
 
   // Auto-advance every 5 seconds (paused while the user is touching the banner)
   useEffect(() => {

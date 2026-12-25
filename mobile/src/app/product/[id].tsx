@@ -12,7 +12,7 @@ import { useCart } from '@/context/CartContext';
 import { useWishlist } from '@/context/WishlistContext';
 import { Button, ErrorBox, Field, Loading, SectionTitle } from '@/components/ui';
 import { colors, radius } from '@/constants/theme';
-import { WHATSAPP_NUMBER } from '@/constants/store';
+import { getStore } from '@/lib/store';
 
 export default function ProductDetails() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -67,7 +67,7 @@ export default function ProductDetails() {
 
   function openWhatsApp() {
     const text = `Hello NovaStore, I am interested in "${product.name}" (${money(product.price)}).`;
-    Linking.openURL(`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(text)}`).catch(() =>
+    Linking.openURL(`https://wa.me/${getStore().whatsapp}?text=${encodeURIComponent(text)}`).catch(() =>
       Alert.alert('WhatsApp not available', 'Please install WhatsApp or call us from the Contact page.'),
     );
   }

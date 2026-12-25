@@ -75,7 +75,7 @@ export default function PaymentSettings() {
 
       {message && <p className="payment-settings-message">{message}</p>}
 
-      <button type="button" className="admin-save-btn" onClick={save} disabled={saving}>
+      <button type="button" className="primary-btn" onClick={save} disabled={saving}>
         {saving ? "Saving..." : "Save Payment Methods"}
       </button>
     </div>

@@ -6,12 +6,12 @@ import { api } from '@/lib/api';
 import { useAuth } from '@/context/AuthContext';
 import { Button, Field } from '@/components/ui';
 import { colors, radius } from '@/constants/theme';
+import { useStoreSettings } from '@/lib/store';
 
-const EMAIL = 'kashiinformation@gmail.com';
-const PHONE = '+923322083983';
 
 export default function Contact() {
   const { user } = useAuth();
+  const { phone: PHONE, email: EMAIL } = useStoreSettings();
   const router = useRouter();
   const [form, setForm] = useState({
     name: user?.name || '', email: user?.email || '', phone: user?.phone || '', subject: '', message: '',
@@ -42,7 +42,7 @@ export default function Contact() {
           <Pressable style={styles.card} onPress={() => Linking.openURL(`tel:${PHONE}`)}>
             <Ionicons name="call-outline" size={24} color={colors.primary} />
             <Text style={styles.cardTitle}>Call</Text>
-            <Text style={styles.cardSub}>+92 332 2083983</Text>
+            <Text style={styles.cardSub}>{PHONE}</Text>
           </Pressable>
           <Pressable style={styles.card} onPress={() => Linking.openURL(`mailto:${EMAIL}`)}>
             <Ionicons name="mail-outline" size={24} color={colors.primary} />

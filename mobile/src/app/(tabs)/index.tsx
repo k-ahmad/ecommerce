@@ -11,11 +11,14 @@ import { useFetch } from '@/lib/useFetch';
 import { ProductCard } from '@/components/ProductCard';
 import { CouponsRow, DealsRow, PromoBanners, RecentRow } from '@/components/HomeSections';
 import { Button, ErrorBox, Loading, SectionTitle } from '@/components/ui';
-import { colors, FREE_DELIVERY_ABOVE, radius } from '@/constants/theme';
+import { colors, radius } from '@/constants/theme';
+import { useStoreSettings } from '@/lib/store';
 
 export default function Home() {
   const router = useRouter();
   const { user } = useAuth();
+  const { freeDeliveryAbove: FREE_DELIVERY_ABOVE } = useStoreSettings();
+  const [unread, setUnread] = useState(0);
   const [active, setActive] = useState('All');
   const [refreshing, setRefreshing] = useState(false);
   const [recentIds, setRecentIds] = useState<string[]>([]);
@@ -26,7 +29,10 @@ export default function Home() {
   useFocusEffect(
     useCallback(() => {
       getRecentIds().then(setRecentIds);
-    }, []),
+      if (user) {
+        api<{ unread: number }>('/notifications').then((r) => setUnread(r.data.unread)).catch(() => {});
+      }
+    }, [user]),
   );
 
   const { data, loading, error, retry, reload } = useFetch(async () => {
@@ -63,6 +69,16 @@ export default function Home() {
             <Pressable onPress={() => router.push('/login')} style={styles.loginBtn} hitSlop={6}>
               <Ionicons name="log-in-outline" size={16} color={colors.primaryText} />
               <Text style={styles.loginText}>Login</Text>
+            </Pressable>
+          )}
+          {!!user && (
+            <Pressable onPress={() => router.push('/notifications')} hitSlop={10} accessibilityLabel="Notifications">
+              <Ionicons name="notifications-outline" size={24} color="#fff" />
+              {unread > 0 && (
+                <View style={styles.badge}>
+                  <Text style={styles.badgeText}>{unread > 9 ? '9+' : unread}</Text>
+                </View>
+              )}
             </Pressable>
           )}
           <Pressable onPress={() => router.push('/contact')} hitSlop={10}>
@@ -178,6 +194,8 @@ export default function Home() {
 }
 
 const styles = StyleSheet.create({
+  badge: { position: 'absolute', top: -6, right: -8, minWidth: 17, height: 17, borderRadius: 9, backgroundColor: colors.danger, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 3 },
+  badgeText: { color: '#fff', fontSize: 10, fontWeight: '800' },
   topRight: { flexDirection: 'row', alignItems: 'center', gap: 14 },
   loginBtn: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: colors.primary, paddingHorizontal: 14, paddingVertical: 7, borderRadius: 999 },
   loginText: { color: colors.primaryText, fontWeight: '800', fontSize: 13 },

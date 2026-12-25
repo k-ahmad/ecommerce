@@ -15,6 +15,7 @@ import { validateCoupon } from "../data/couponStore";
 import { deliveryFeeFor, placeOrder as submitOrder } from "../data/orderStore";
 import { getCurrentUser, isLoggedIn } from "../api/client";
 import { COD, fetchPaymentMethods } from "../data/paymentStore";
+import { useStore } from "../data/storeInfo";
 
 export default function Checkout({ cart, clearCart, removeFromCart }) {
   const navigate = useNavigate();
@@ -59,6 +60,7 @@ export default function Checkout({ cart, clearCart, removeFromCart }) {
     : 0;
 
   // Delivery fee calculation matches the server (must match the backend .env)
+  useStore(); // re-render when the admin changes the delivery fee
   const deliveryFee = deliveryFeeFor(subtotal);
   const total = Math.max(0, subtotal - discount) + deliveryFee;
 

@@ -6,12 +6,14 @@ import {
   X,
   LogOut,
   Heart,
+  Bell,
   UserRound,
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { getWishlist } from "../data/wishlistStore";
 import { getCurrentUser, isLoggedIn } from "../api/client";
 import { logout } from "../data/authStore";
+import { fetchNotifications } from "../data/notificationStore";
 
 function readUser() {
   return isLoggedIn() ? getCurrentUser() : null;
@@ -26,6 +28,29 @@ export default function Navbar({ cartCount = 0 }) {
 
   const location = useLocation();
   const navigate = useNavigate();
+  const [unread, setUnread] = useState(0);
+
+  // Number of unread notifications (checked every minute while logged in)
+  useEffect(() => {
+    if (!user) {
+      setUnread(0);
+      return undefined;
+    }
+    let alive = true;
+    const load = () =>
+      fetchNotifications()
+        .then((result) => alive && setUnread(result.unread))
+        .catch(() => {});
+    load();
+    const timer = setInterval(load, 60000);
+    const clear = () => setUnread(0);
+    window.addEventListener("notificationsRead", clear);
+    return () => {
+      alive = false;
+      clearInterval(timer);
+      window.removeEventListener("notificationsRead", clear);
+    };
+  }, [user]);
 
   // Load the logged-in user (updates on login/logout)
   useEffect(() => {
@@ -154,6 +179,19 @@ export default function Navbar({ cartCount = 0 }) {
         </nav>
 
         <div className="nav-actions">
+
+          {/* Notifications bell */}
+          {user && (
+            <Link
+              to="/notifications"
+              className="icon-btn wishlist-nav-btn"
+              onClick={() => setOpen(false)}
+              title="Notifications"
+            >
+              <Bell size={20} />
+              {unread > 0 && <span>{unread > 9 ? "9+" : unread}</span>}
+            </Link>
+          )}
 
           {/* Wishlist Heart Icon */}
           <Link

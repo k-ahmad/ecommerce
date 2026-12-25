@@ -7,11 +7,13 @@ import { useAuth } from '@/context/AuthContext';
 import { useCart } from '@/context/CartContext';
 import { Button, Empty } from '@/components/ui';
 import { money } from '@/lib/api';
-import { colors, DELIVERY_FEE, FREE_DELIVERY_ABOVE, radius } from '@/constants/theme';
+import { colors, radius } from '@/constants/theme';
+import { useStoreSettings } from '@/lib/store';
 
 export default function Cart() {
   const { user } = useAuth();
   const cart = useCart();
+  const { deliveryFee: DELIVERY_FEE, freeDeliveryAbove: FREE_DELIVERY_ABOVE } = useStoreSettings();
   const router = useRouter();
 
   if (!user) {

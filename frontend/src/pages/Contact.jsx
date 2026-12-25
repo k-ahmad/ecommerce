@@ -1,3 +1,4 @@
+
 import { useState } from "react";
 import {
   Mail,
@@ -10,8 +11,10 @@ import {
   CheckCircle,
 } from "lucide-react";
 import { sendContactMessage } from "../data/adminStore";
+import { useStore } from "../data/storeInfo";
 
 export default function Contact() {
+  const store = useStore();
   const [form, setForm] = useState({
     name: "",
     email: "",
@@ -112,8 +115,8 @@ export default function Contact() {
           </div>
           <h3>Email Us</h3>
           <p>Send us your questions anytime.</p>
-          <a href="mailto:kashiinformation@gmail.com">
-            kashiinformation@gmail.com
+          <a href={`mailto:${store.email}`}>
+            {store.email}
           </a>
         </div>
 
@@ -123,8 +126,8 @@ export default function Contact() {
           </div>
           <h3>Call Us</h3>
           <p>Talk to our support team.</p>
-          <a href="tel:+923322083983">
-            +92 332 2083983
+          <a href={`tel:${store.phone}`}>
+            {store.phone}
           </a>
         </div>
 
