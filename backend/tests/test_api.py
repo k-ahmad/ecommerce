@@ -275,6 +275,19 @@ def test_push_notifications(client, monkeypatch):
     assert [m["to"] for m in sent] == ["ExponentPushToken[admin1]"]
 
 
+def test_upload_config_is_admin_only(client):
+    admin = login(client, *ADMIN)
+    h = register(client)
+    assert client.get("/api/admin/upload-config", headers=h).status_code == 403
+    cfg = client.get("/api/admin/upload-config", headers=admin).json["data"]
+    assert cfg["enabled"] is False  # nothing configured in tests
+
+    client.application.config["CLOUDINARY_CLOUD_NAME"] = "demo"
+    client.application.config["CLOUDINARY_UPLOAD_PRESET"] = "novastore"
+    cfg = client.get("/api/admin/upload-config", headers=admin).json["data"]
+    assert cfg == {"enabled": True, "cloudName": "demo", "uploadPreset": "novastore"}
+
+
 def test_order_uses_server_price_and_reduces_stock(client):
     h = register(client)
     p = first_product(client, category="Electronics")

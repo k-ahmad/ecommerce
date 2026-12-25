@@ -35,6 +35,10 @@ class Config:
         if origin.strip()
     ]
 
+    # Photo upload (Cloudinary, unsigned preset). Both are public values, not secrets.
+    CLOUDINARY_CLOUD_NAME = os.getenv("CLOUDINARY_CLOUD_NAME", "").strip()
+    CLOUDINARY_UPLOAD_PRESET = os.getenv("CLOUDINARY_UPLOAD_PRESET", "").strip()
+
     # Store settings
     FREE_DELIVERY_ABOVE = int(os.getenv("FREE_DELIVERY_ABOVE", "5000"))
     DELIVERY_FEE = int(os.getenv("DELIVERY_FEE", "250"))

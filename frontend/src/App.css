@@ -5383,3 +5383,14 @@ label.payment-option { cursor: pointer; }
 .payment-settings-card input[type="text"], .payment-settings-card input:not([type]) { padding: 11px 12px; background: #151519; color: #fff; border: 1px solid #33333b; border-radius: 8px; font: inherit; }
 .payment-settings-toggle { display: flex; align-items: center; gap: 10px; cursor: pointer; }
 .payment-settings-message { color: #a3e635; margin: 0 0 12px; }
+
+
+/* ---------- Photo upload ---------- */
+.image-uploader { display: grid; gap: 6px; }
+.image-uploader-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  padding: 11px 14px; cursor: pointer; font-weight: 600; color: #a3e635;
+  background: transparent; border: 1px dashed #a3e635; border-radius: 8px;
+}
+.image-uploader-btn:hover { background: rgba(163, 230, 53, 0.08); }
+.upload-note { color: var(--muted, #9a9aa5); }

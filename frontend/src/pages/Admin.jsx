@@ -2,6 +2,7 @@ import SalesReports from "../components/SalesReports";
 import CouponManagement from "../components/CouponManagement";
 import RequestsManagement from "../components/RequestsManagement";
 import PaymentSettings from "../components/PaymentSettings";
+import ImageUploader from "../components/ImageUploader";
 import { updatePaymentStatus } from "../data/paymentStore";
 import { useEffect, useMemo, useState } from "react";
 import {
@@ -737,6 +738,24 @@ export default function Admin() {
                   setForm({ ...form, image: e.target.value })
                 }
                 required
+              />
+
+              <ImageUploader
+                label="Upload main photo"
+                onUploaded={(urls) => setForm((f) => ({ ...f, image: urls[0] }))}
+              />
+
+              <ImageUploader
+                label="Upload gallery photos"
+                multiple
+                onUploaded={(urls) =>
+                  setForm((f) => ({
+                    ...f,
+                    imagesText: [...f.imagesText.split("\n").map((u) => u.trim()).filter(Boolean), ...urls]
+                      .slice(0, 6)
+                      .join("\n"),
+                  }))
+                }
               />
 
               <textarea

@@ -1,6 +1,6 @@
 """Store settings: the payment accounts customers can pay to."""
 
-from flask import Blueprint
+from flask import Blueprint, current_app
 
 from extensions import get_db
 from utils import ApiError, admin_required, get_json, ok
@@ -69,3 +69,12 @@ def save_payment_settings(admin):
 
     get_db().settings.update_one({"_id": "payment"}, {"$set": {"methods": clean}}, upsert=True)
     return ok({"methods": load_methods()})
+
+
+@bp.get("/admin/upload-config")
+@admin_required
+def upload_config(admin):
+    """Where the admin apps send product photos (Cloudinary unsigned upload)."""
+    cloud = current_app.config.get("CLOUDINARY_CLOUD_NAME", "")
+    preset = current_app.config.get("CLOUDINARY_UPLOAD_PRESET", "")
+    return ok({"enabled": bool(cloud and preset), "cloudName": cloud, "uploadPreset": preset})

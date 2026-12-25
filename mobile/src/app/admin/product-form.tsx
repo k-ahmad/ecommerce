@@ -4,6 +4,7 @@ import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { api } from '@/lib/api';
 import type { Category, Product } from '@/lib/types';
 import { Button, Field, Loading } from '@/components/ui';
+import { pickAndUploadPhotos } from '@/lib/upload';
 import { colors, radius } from '@/constants/theme';
 
 const BADGES = ['', 'NEW', 'SALE', 'PREMIUM'];
@@ -18,6 +19,25 @@ export default function ProductForm() {
     name: '', category: '', price: '', oldPrice: '', stock: '', image: '', badge: '', description: '',
     images: '', sizes: '', colors: '',
   });
+  const [uploading, setUploading] = useState(false);
+
+  async function upload(gallery: boolean) {
+    setUploading(true);
+    try {
+      const urls = await pickAndUploadPhotos(gallery);
+      if (!urls.length) return;
+      setF((cur) =>
+        gallery
+          ? { ...cur, images: [...cur.images.split('\n').map((u) => u.trim()).filter(Boolean), ...urls].slice(0, 6).join('\n') }
+          : { ...cur, image: urls[0] },
+      );
+    } catch (e: any) {
+      Alert.alert('Photo upload', e.message);
+    } finally {
+      setUploading(false);
+    }
+  }
+
   const set = (k: keyof typeof f) => (v: string) => setF((cur) => ({ ...cur, [k]: v }));
 
   useEffect(() => {
@@ -94,6 +114,12 @@ export default function ProductForm() {
           </View>
           <Field label="Stock" value={f.stock} onChangeText={set('stock')} keyboardType="number-pad" />
           <Field label="Image URL (https://...)" value={f.image} onChangeText={set('image')} keyboardType="url" />
+          <View style={{ flexDirection: 'row', gap: 10, marginBottom: 14 }}>
+            <Button title={uploading ? 'Uploading...' : 'Upload main photo'} variant="outline" icon="image-outline" style={{ flex: 1 }} loading={uploading}
+              onPress={() => upload(false)} />
+            <Button title="Upload gallery" variant="outline" icon="images-outline" style={{ flex: 1 }} loading={uploading}
+              onPress={() => upload(true)} />
+          </View>
           <Field label="More gallery images (one URL per line, up to 6)" value={f.images} onChangeText={set('images')} multiline autoCapitalize="none" />
           <Field label="Sizes (comma separated, optional, e.g. S, M, L)" value={f.sizes} onChangeText={set('sizes')} autoCapitalize="characters" />
           <Field label="Colours (comma separated, optional, e.g. Black, Blue)" value={f.colors} onChangeText={set('colors')} autoCapitalize="words" />
