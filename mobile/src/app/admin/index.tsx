@@ -40,6 +40,7 @@ export default function AdminHome() {
     { label: 'Coupons', icon: 'pricetag-outline', to: '/admin/coupons' },
     { label: 'Customers', icon: 'people-outline', to: '/admin/customers' },
     { label: 'Returns & Complaints', icon: 'return-down-back-outline', to: '/admin/requests', badge: s.openRequests },
+    { label: 'Payment Methods', icon: 'card-outline', to: '/admin/payments' },
     { label: 'Messages', icon: 'mail-outline', to: '/admin/messages', badge: s.unreadMessages },
   ];
 

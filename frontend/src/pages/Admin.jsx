@@ -1,6 +1,8 @@
 import SalesReports from "../components/SalesReports";
 import CouponManagement from "../components/CouponManagement";
 import RequestsManagement from "../components/RequestsManagement";
+import PaymentSettings from "../components/PaymentSettings";
+import { updatePaymentStatus } from "../data/paymentStore";
 import { useEffect, useMemo, useState } from "react";
 import {
   Package,
@@ -409,6 +411,17 @@ export default function Admin() {
     });
   }, [products, productSearch]);
 
+  async function setPayment(orderId, paymentStatus) {
+    try {
+      const updated = await updatePaymentStatus(orderId, paymentStatus);
+      setOrders((current) =>
+        current.map((item) => (String(item.id) === String(orderId) ? updated : item))
+      );
+    } catch (error) {
+      showError(error);
+    }
+  }
+
   const filteredOrders = useMemo(() => {
     return orders.filter((order) => {
       const search = orderSearch.toLowerCase();
@@ -542,6 +555,9 @@ export default function Admin() {
 
       {/* RETURNS AND COMPLAINTS */}
       <RequestsManagement />
+
+      {/* PAYMENT METHODS */}
+      <PaymentSettings />
 
       {/* STOCK ALERTS */}
       <div className="admin-orders">
@@ -1059,6 +1075,7 @@ export default function Admin() {
                   <th>Products</th>
                   <th>Total</th>
                   <th>Date</th>
+                  <th>Payment</th>
                   <th>Status</th>
                 </tr>
               </thead>
@@ -1103,6 +1120,24 @@ export default function Admin() {
                     </td>
 
                     <td>{formatOrderDate(order.created_at) || "-"}</td>
+
+                    <td>
+                      <strong>{order.paymentMethod || "Cash on Delivery"}</strong>
+                      <small className={`payment-badge ${String(order.paymentStatus || "Unpaid").replace(" ", "-").toLowerCase()}`}>
+                        {order.paymentStatus || "Unpaid"}
+                      </small>
+                      {order.transactionId && <small>TID: {order.transactionId}</small>}
+                      {order.paymentStatus === "Awaiting Verification" && (
+                        <span className="payment-actions">
+                          <button type="button" onClick={() => setPayment(order.id, "Paid")}>
+                            Mark paid
+                          </button>
+                          <button type="button" onClick={() => setPayment(order.id, "Rejected")}>
+                            Reject
+                          </button>
+                        </span>
+                      )}
+                    </td>
 
                     <td>
                       <select

@@ -24,6 +24,27 @@ export type Category = {
 
 export type CartItem = Product & { quantity: number; selected: boolean; size?: string; color?: string };
 
+export type PaymentMethod = {
+  key: string;
+  label: string;
+  accountTitle: string;
+  accountNumber: string;
+  instructions: string;
+  enabled: boolean;
+};
+
+export type OrderRequest = {
+  id: string;
+  order_id: string;
+  userName?: string;
+  email?: string;
+  type: 'Return' | 'Complaint';
+  message: string;
+  status: 'Open' | 'In Progress' | 'Resolved' | 'Rejected';
+  reply?: string;
+  created_at: string;
+};
+
 export type OrderItem = {
   productId: string;
   name: string;
@@ -46,7 +67,10 @@ export type Order = {
   coupon?: { code: string } | null;
   total: number;
   paymentMethod: string;
+  paymentStatus?: 'Unpaid' | 'Awaiting Verification' | 'Paid' | 'Rejected';
+  transactionId?: string;
   status: 'Pending' | 'Shipped' | 'Delivered' | 'Cancelled';
+  history?: { status: string; at: string }[];
   created_at: string;
 };
 

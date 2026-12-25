@@ -6,6 +6,7 @@ import { api, money } from '@/lib/api';
 import type { Order } from '@/lib/types';
 import { useFetch } from '@/lib/useFetch';
 import { Button, ErrorBox, Loading, StatusPill } from '@/components/ui';
+import { OrderRequests, OrderTimeline } from '@/components/OrderExtras';
 import { colors, radius } from '@/constants/theme';
 
 export default function OrderDetails() {
@@ -45,8 +46,11 @@ export default function OrderDetails() {
           <StatusPill status={order.status} />
         </View>
         <Text style={styles.muted}>{new Date(order.created_at).toLocaleString('en-PK')}</Text>
-        <Text style={styles.muted}>Payment: {order.paymentMethod}</Text>
+        <Text style={styles.muted}>Payment: {order.paymentMethod}{order.paymentStatus ? ` · ${order.paymentStatus}` : ''}</Text>
+        {!!order.transactionId && <Text style={styles.muted}>TID: {order.transactionId}</Text>}
       </View>
+
+      <OrderTimeline order={order} />
 
       <View style={styles.box}>
         <Text style={styles.title}>Items</Text>
@@ -81,6 +85,8 @@ export default function OrderDetails() {
         <View style={{ height: 1, backgroundColor: colors.border, marginVertical: 8 }} />
         <Line label="Total" value={money(order.total)} big />
       </View>
+
+      <OrderRequests order={order} />
 
       {order.status === 'Pending' && (
         <Button title="Cancel Order" variant="danger" onPress={cancel} loading={cancelling} />

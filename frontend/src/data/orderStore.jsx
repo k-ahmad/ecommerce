@@ -14,7 +14,7 @@ import { invalidateProducts } from "./productStore";
 */
 
 /** cart: [{ id, quantity }]. The server looks up the price from the database. */
-export async function placeOrder({ customer, cart, couponCode }) {
+export async function placeOrder({ customer, cart, couponCode, paymentMethod, transactionId }) {
   const order = await apiData("/orders", {
     method: "POST",
     body: {
@@ -26,6 +26,8 @@ export async function placeOrder({ customer, cart, couponCode }) {
         color: item.color || undefined,
       })),
       couponCode: couponCode || undefined,
+      paymentMethod: paymentMethod || undefined,
+      transactionId: transactionId || undefined,
     },
   });
   invalidateProducts();
@@ -77,4 +79,25 @@ export function formatOrderDate(value) {
   return Number.isNaN(date.getTime())
     ? ""
     : date.toLocaleDateString("en-PK", { day: "numeric", month: "short", year: "numeric" });
+}
+
+// ---------- RETURNS AND COMPLAINTS ----------
+
+export async function fetchOrderRequests(orderId) {
+  return apiData(`/orders/${orderId}/requests`);
+}
+
+export async function createOrderRequest(orderId, { type, message }) {
+  return apiData(`/orders/${orderId}/requests`, {
+    method: "POST",
+    body: { type, message },
+  });
+}
+
+export async function fetchAllRequests(status) {
+  return apiData("/admin/requests", { params: { status } });
+}
+
+export async function updateRequest(requestId, changes) {
+  return apiData(`/admin/requests/${requestId}`, { method: "PUT", body: changes });
 }

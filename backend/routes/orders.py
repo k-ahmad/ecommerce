@@ -8,6 +8,7 @@ from pymongo import DESCENDING
 from pymongo.errors import DuplicateKeyError
 
 from extensions import get_db
+from routes.settings import COD, load_methods, ready
 from utils import (
     ApiError, admin_required, get_json, login_required, now, ok,
     require_fields, serialize, to_number, to_object_id,
@@ -206,6 +207,18 @@ def place_order(user):
     if not isinstance(raw_items, list) or not raw_items:
         raise ApiError("Your cart is empty.", 400)
 
+    # Payment: Cash on Delivery, or a transfer to one of the store's accounts
+    method_label = str(data.get("paymentMethod") or COD).strip()
+    transaction_id = str(data.get("transactionId") or "").strip()[:40]
+    if method_label == COD:
+        transaction_id = ""
+    else:
+        available = {m["label"] for m in load_methods() if ready(m)}
+        if method_label not in available:
+            raise ApiError("This payment method is not available.", 400)
+        if len(transaction_id) < 4:
+            raise ApiError("Please enter the transaction ID of your payment.", 400)
+
     # If the same product appears twice, add up the quantity
     quantities = {}
     options = {}  # chosen size / colour per product
@@ -294,8 +307,11 @@ def place_order(user):
             "deliveryFee": delivery,
             "coupon": coupon_info,
             "total": max(0, subtotal - discount) + delivery,
-            "paymentMethod": "Cash on Delivery",
+            "paymentMethod": method_label,
+            "transactionId": transaction_id,
+            "paymentStatus": "Unpaid" if method_label == COD else "Awaiting Verification",
             "status": "Pending",
+            "history": [{"status": "Pending", "at": now()}],
             "created_at": now(),
             "updated_at": now(),
         }
@@ -350,7 +366,10 @@ def set_status(order, new_status):
     # Update only if the status is still the old one (protects against double clicks)
     updated = db.orders.find_one_and_update(
         {"_id": order["_id"], "status": old_status},
-        {"$set": {"status": new_status, "updated_at": now()}},
+        {
+            "$set": {"status": new_status, "updated_at": now()},
+            "$push": {"history": {"status": new_status, "at": now()}},
+        },
         return_document=True,
     )
 
@@ -359,6 +378,11 @@ def set_status(order, new_status):
 
     if new_status == "Cancelled":
         restore_stock(order["items"])
+
+    # Cash on Delivery is paid when the order is delivered
+    if new_status == "Delivered" and updated.get("paymentMethod") == COD:
+        db.orders.update_one({"_id": updated["_id"]}, {"$set": {"paymentStatus": "Paid"}})
+        updated["paymentStatus"] = "Paid"
 
     return updated
 
@@ -375,6 +399,25 @@ def cancel_order(user, order_id):
         raise ApiError("Only pending orders can be cancelled.", 409)
 
     return ok(serialize(set_status(order, "Cancelled")))
+
+
+PAYMENT_STATUSES = ["Unpaid", "Awaiting Verification", "Paid", "Rejected"]
+
+
+@bp.put("/admin/orders/<order_id>/payment")
+@admin_required
+def update_payment_status(admin, order_id):
+    status = get_json().get("paymentStatus")
+    if status not in PAYMENT_STATUSES:
+        raise ApiError(f"Payment status must be one of: {', '.join(PAYMENT_STATUSES)}", 400)
+
+    order = load_order(order_id)
+    updated = get_db().orders.find_one_and_update(
+        {"_id": order["_id"]},
+        {"$set": {"paymentStatus": status, "updated_at": now()}},
+        return_document=True,
+    )
+    return ok(serialize(updated))
 
 
 @bp.get("/admin/orders")
@@ -399,3 +442,113 @@ def update_order_status(admin, order_id):
         raise ApiError(f"Status must be one of: {', '.join(ORDER_STATUSES)}", 400)
 
     return ok(serialize(set_status(load_order(order_id), new_status)))
+
+
+# ---------------- RETURNS AND COMPLAINTS ----------------
+
+REQUEST_TYPES = ["Return", "Complaint"]
+REQUEST_STATUSES = ["Open", "In Progress", "Resolved", "Rejected"]
+
+
+@bp.post("/orders/<order_id>/requests")
+@login_required
+def create_request(user, order_id):
+    order = load_order(order_id)
+
+    if order["user_id"] != user["_id"]:
+        raise ApiError("Order not found.", 404)
+
+    data = get_json()
+    kind = data.get("type")
+    if kind not in REQUEST_TYPES:
+        raise ApiError("Type must be Return or Complaint.", 400)
+
+    message = str(data.get("message") or "").strip()
+    if len(message) < 5:
+        raise ApiError("Please describe the problem (at least 5 characters).", 400)
+
+    if order["status"] == "Cancelled":
+        raise ApiError("This order was cancelled.", 409)
+    if kind == "Return" and order["status"] != "Delivered":
+        raise ApiError("You can request a return only after the order is delivered.", 409)
+
+    db = get_db()
+    if db.order_requests.find_one({
+        "order_id": order["_id"], "type": kind, "status": {"$in": ["Open", "In Progress"]},
+    }):
+        raise ApiError(f"You already have an open {kind.lower()} request for this order.", 409)
+
+    request_doc = {
+        "order_id": order["_id"],
+        "user_id": user["_id"],
+        "userName": user.get("name", ""),
+        "email": user.get("email", ""),
+        "type": kind,
+        "message": message[:1000],
+        "status": "Open",
+        "reply": "",
+        "created_at": now(),
+        "updated_at": now(),
+    }
+    result = db.order_requests.insert_one(request_doc)
+    request_doc["_id"] = result.inserted_id
+    return ok(serialize(request_doc), 201)
+
+
+@bp.get("/orders/<order_id>/requests")
+@login_required
+def order_requests(user, order_id):
+    order = load_order(order_id)
+
+    if order["user_id"] != user["_id"] and user.get("role") != "admin":
+        raise ApiError("Order not found.", 404)
+
+    rows = get_db().order_requests.find({"order_id": order["_id"]}).sort("created_at", DESCENDING)
+    return ok([serialize(r) for r in rows])
+
+
+@bp.get("/requests/my")
+@login_required
+def my_requests(user):
+    rows = get_db().order_requests.find({"user_id": user["_id"]}).sort("created_at", DESCENDING)
+    return ok([serialize(r) for r in rows])
+
+
+@bp.get("/admin/requests")
+@admin_required
+def all_requests(admin):
+    query = {}
+    status = request.args.get("status")
+    if status and status != "All":
+        query["status"] = status
+
+    rows = get_db().order_requests.find(query).sort("created_at", DESCENDING)
+    return ok([serialize(r) for r in rows])
+
+
+@bp.put("/admin/requests/<request_id>")
+@admin_required
+def update_request(admin, request_id):
+    data = get_json()
+    updates = {}
+
+    if "status" in data:
+        if data["status"] not in REQUEST_STATUSES:
+            raise ApiError(f"Status must be one of: {', '.join(REQUEST_STATUSES)}", 400)
+        updates["status"] = data["status"]
+
+    if "reply" in data:
+        updates["reply"] = str(data["reply"] or "").strip()[:1000]
+
+    if not updates:
+        raise ApiError("Nothing to update.", 400)
+
+    updates["updated_at"] = now()
+    updated = get_db().order_requests.find_one_and_update(
+        {"_id": to_object_id(request_id, "request id")},
+        {"$set": updates},
+        return_document=True,
+    )
+    if not updated:
+        raise ApiError("Request not found.", 404)
+    return ok(serialize(updated))

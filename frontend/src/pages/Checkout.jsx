@@ -1,5 +1,5 @@
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import {
   MapPin,
@@ -14,6 +14,7 @@ import {
 import { validateCoupon } from "../data/couponStore";
 import { deliveryFeeFor, placeOrder as submitOrder } from "../data/orderStore";
 import { getCurrentUser, isLoggedIn } from "../api/client";
+import { COD, fetchPaymentMethods } from "../data/paymentStore";
 
 export default function Checkout({ cart, clearCart, removeFromCart }) {
   const navigate = useNavigate();
@@ -29,6 +30,18 @@ export default function Checkout({ cart, clearCart, removeFromCart }) {
 
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+
+  const [paymentMethods, setPaymentMethods] = useState([]);
+  const [paymentMethod, setPaymentMethod] = useState(COD);
+  const [transactionId, setTransactionId] = useState("");
+
+  useEffect(() => {
+    fetchPaymentMethods()
+      .then((result) => setPaymentMethods(result.methods || []))
+      .catch(() => setPaymentMethods([]));
+  }, []);
+
+  const selectedMethod = paymentMethods.find((m) => m.label === paymentMethod);
 
   const [couponCode, setCouponCode] = useState("");
   const [appliedCoupon, setAppliedCoupon] = useState(null);
@@ -120,6 +133,11 @@ export default function Checkout({ cart, clearCart, removeFromCart }) {
       return;
     }
 
+    if (paymentMethod !== COD && transactionId.trim().length < 4) {
+      setError("Please enter the transaction ID of your payment.");
+      return;
+    }
+
     setLoading(true);
 
     try {
@@ -133,6 +151,8 @@ export default function Checkout({ cart, clearCart, removeFromCart }) {
         },
         cart,
         couponCode: appliedCoupon?.code,
+        paymentMethod,
+        transactionId: transactionId.trim(),
       });
 
       clearCart(cart.map((item) => item.id));
@@ -233,13 +253,54 @@ export default function Checkout({ cart, clearCart, removeFromCart }) {
 
           <h2>Payment Method</h2>
 
-          <div className="payment-option">
-            <input type="radio" checked readOnly />
+          <label className="payment-option">
+            <input
+              type="radio"
+              name="payment"
+              checked={paymentMethod === COD}
+              onChange={() => setPaymentMethod(COD)}
+            />
             <div>
               <strong>Cash on Delivery</strong>
               <p>Pay when your order arrives.</p>
             </div>
-          </div>
+          </label>
+
+          {paymentMethods.map((method) => (
+            <label className="payment-option" key={method.key}>
+              <input
+                type="radio"
+                name="payment"
+                checked={paymentMethod === method.label}
+                onChange={() => setPaymentMethod(method.label)}
+              />
+              <div>
+                <strong>{method.label}</strong>
+                <p>Send the payment to our account and enter the transaction ID.</p>
+              </div>
+            </label>
+          ))}
+
+          {selectedMethod && (
+            <div className="payment-details">
+              <p>
+                Send <strong>Rs. {total.toLocaleString("en-PK")}</strong> to:
+              </p>
+              <ul>
+                <li><span>Account title</span><strong>{selectedMethod.accountTitle || "-"}</strong></li>
+                <li><span>{selectedMethod.key === "bank" ? "Account / IBAN" : "Number"}</span><strong>{selectedMethod.accountNumber}</strong></li>
+              </ul>
+              {selectedMethod.instructions && <small>{selectedMethod.instructions}</small>}
+              <input
+                type="text"
+                placeholder="Transaction ID (TID) of your payment"
+                value={transactionId}
+                onChange={(e) => setTransactionId(e.target.value)}
+                maxLength={40}
+              />
+              <small>Your order is confirmed after we verify the payment.</small>
+            </div>
+          )}
 
           {error && (
             <p className="checkout-error">

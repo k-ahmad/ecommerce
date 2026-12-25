@@ -1,10 +1,11 @@
 import React, { useEffect, useState } from 'react';
-import { Alert, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { useAuth } from '@/context/AuthContext';
 import { useCart } from '@/context/CartContext';
 import { api, money } from '@/lib/api';
-import type { Order } from '@/lib/types';
+import type { Order, PaymentMethod } from '@/lib/types';
 import { Button, Empty, Field, SectionTitle } from '@/components/ui';
 import { colors, DELIVERY_FEE, FREE_DELIVERY_ABOVE, radius } from '@/constants/theme';
 
@@ -17,6 +18,14 @@ export default function Checkout() {
   const [coupon, setCoupon] = useState<{ code: string; discount: number } | null>(null);
   const [couponLoading, setCouponLoading] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [methods, setMethods] = useState<PaymentMethod[]>([]);
+  const [payment, setPayment] = useState('Cash on Delivery');
+  const [tid, setTid] = useState('');
+  const chosen = methods.find((m) => m.label === payment);
+
+  useEffect(() => {
+    api<{ methods: PaymentMethod[] }>('/settings/payment').then((r) => setMethods(r.data.methods)).catch(() => {});
+  }, []);
 
   useEffect(() => {
     if (user) {
@@ -77,6 +86,9 @@ export default function Checkout() {
     if (!form.name.trim() || !form.phone.trim() || !form.city.trim() || !form.address.trim()) {
       return Alert.alert('Missing details', 'Name, phone, city and address are required.');
     }
+    if (payment !== 'Cash on Delivery' && tid.trim().length < 4) {
+      return Alert.alert('Transaction ID', 'Please enter the transaction ID of your payment.');
+    }
     setLoading(true);
     try {
       // The server checks price, stock and coupon itself
@@ -91,6 +103,8 @@ export default function Checkout() {
           },
           items: items.map((i) => ({ productId: i.id, quantity: i.quantity, size: i.size, color: i.color })),
           couponCode: coupon?.code,
+          paymentMethod: payment,
+          transactionId: tid.trim() || undefined,
         },
       });
       cart.removeOrdered(items.map((i) => i.id));
@@ -135,7 +149,26 @@ export default function Checkout() {
           <Row label="Delivery" value={delivery === 0 ? 'Free' : money(delivery)} />
           <View style={styles.divider} />
           <Row label="Total" value={money(total)} big />
-          <Text style={styles.cod}>Payment: Cash on Delivery</Text>
+        </View>
+
+        <View style={styles.box}>
+          <Text style={styles.boxTitle}>Payment Method</Text>
+          {['Cash on Delivery', ...methods.map((m) => m.label)].map((label) => (
+            <Pressable key={label} style={styles.pay} onPress={() => setPayment(label)}>
+              <Ionicons name={payment === label ? 'radio-button-on' : 'radio-button-off'} size={22} color={colors.primary} />
+              <Text style={{ color: '#fff', fontWeight: '600', flex: 1 }}>{label}</Text>
+            </Pressable>
+          ))}
+          {chosen && (
+            <View style={styles.payBox}>
+              <Text style={{ color: '#fff' }}>Send <Text style={{ fontWeight: '800', color: colors.primary }}>{money(total)}</Text> to:</Text>
+              <Row label="Account title" value={chosen.accountTitle || '-'} />
+              <Row label={chosen.key === 'bank' ? 'Account / IBAN' : 'Number'} value={chosen.accountNumber} />
+              {!!chosen.instructions && <Text style={styles.cod}>{chosen.instructions}</Text>}
+              <Field label="Transaction ID (TID)" value={tid} onChangeText={setTid} placeholder="TID of your payment" maxLength={40} />
+              <Text style={styles.cod}>Your order is confirmed after we verify the payment.</Text>
+            </View>
+          )}
         </View>
 
         <Button title="Place Order" icon="checkmark-circle-outline" onPress={placeOrder} loading={loading} style={{ marginTop: 18 }} />
@@ -161,5 +194,7 @@ const styles = StyleSheet.create({
   lineName: { color: colors.muted, fontSize: 14, flex: 1 },
   lineVal: { color: '#fff', fontSize: 14, fontWeight: '700' },
   divider: { height: 1, backgroundColor: colors.border, marginVertical: 8 },
+  pay: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 8 },
+  payBox: { backgroundColor: colors.surface2, borderRadius: radius.md, padding: 12, marginTop: 8, gap: 4 },
   cod: { color: colors.muted, fontSize: 12, marginTop: 10 },
 });

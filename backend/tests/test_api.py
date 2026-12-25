@@ -194,6 +194,44 @@ def test_order_history_and_return_requests(client):
     assert all(item["stock"] <= 5 for item in stats["lowStockList"])
 
 
+def test_manual_payment_methods(client):
+    admin = login(client, *ADMIN)
+    h = register(client)
+    p = first_product(client, category="Electronics")
+    order_body = {"customer": CUSTOMER, "items": [{"productId": p["id"], "quantity": 1}]}
+
+    # Nothing is available until the admin fills in an account
+    assert client.get("/api/settings/payment").json["data"]["methods"] == []
+    r = client.post("/api/orders", headers=h, json={**order_body, "paymentMethod": "Easypaisa", "transactionId": "T12345"})
+    assert r.status_code == 400
+
+    r = client.put("/api/admin/settings/payment", headers=admin, json={"methods": [
+        {"key": "easypaisa", "accountTitle": "NovaStore", "accountNumber": "03001234567", "enabled": True},
+        {"key": "jazzcash", "accountTitle": "NovaStore", "accountNumber": "", "enabled": True},
+    ]})
+    assert r.status_code == 200
+    shown = client.get("/api/settings/payment").json["data"]["methods"]
+    assert [m["label"] for m in shown] == ["Easypaisa"]  # JazzCash has no number yet
+    assert client.put("/api/admin/settings/payment", headers=h, json={"methods": []}).status_code == 403
+
+    # A transfer needs a transaction ID and starts as "Awaiting Verification"
+    r = client.post("/api/orders", headers=h, json={**order_body, "paymentMethod": "Easypaisa"})
+    assert r.status_code == 400
+    r = client.post("/api/orders", headers=h, json={**order_body, "paymentMethod": "Easypaisa", "transactionId": "T12345"})
+    assert r.status_code == 201, r.json
+    order = r.json["data"]
+    assert (order["paymentStatus"], order["transactionId"]) == ("Awaiting Verification", "T12345")
+    r = client.put(f"/api/admin/orders/{order['id']}/payment", headers=admin, json={"paymentStatus": "Paid"})
+    assert r.json["data"]["paymentStatus"] == "Paid"
+    assert client.put(f"/api/admin/orders/{order['id']}/payment", headers=admin, json={"paymentStatus": "x"}).status_code == 400
+
+    # Cash on Delivery is marked paid when delivered
+    cod = client.post("/api/orders", headers=h, json=order_body).json["data"]
+    assert (cod["paymentMethod"], cod["paymentStatus"]) == ("Cash on Delivery", "Unpaid")
+    done = client.put(f"/api/admin/orders/{cod['id']}/status", headers=admin, json={"status": "Delivered"}).json["data"]
+    assert done["paymentStatus"] == "Paid"
+
+
 def test_order_uses_server_price_and_reduces_stock(client):
     h = register(client)
     p = first_product(client, category="Electronics")

@@ -22,6 +22,15 @@ export default function AdminOrders() {
 
   useFocusEffect(useCallback(() => { reload(); }, [reload]));
 
+  async function pay(order: Order, paymentStatus: string) {
+    try {
+      const { data: updated } = await api<Order>(`/admin/orders/${order.id}/payment`, { method: 'PUT', body: { paymentStatus } });
+      setData((cur) => (cur ? cur.map((o) => (o.id === updated.id ? updated : o)) : cur));
+    } catch (e: any) {
+      Alert.alert('Could not update payment', e.message);
+    }
+  }
+
   async function change(order: Order, next: string) {
     try {
       const { data: updated } = await api<Order>(`/admin/orders/${order.id}/status`, { method: 'PUT', body: { status: next } });
@@ -83,6 +92,9 @@ export default function AdminOrders() {
               <Text style={styles.muted}>{o.customer.name} • {o.customer.phone}</Text>
               <Text style={styles.muted}>{new Date(o.created_at).toLocaleString('en-PK')}</Text>
               <Text style={styles.total}>{money(o.total)}</Text>
+              <Text style={styles.muted}>
+                {o.paymentMethod} · {o.paymentStatus || 'Unpaid'}{o.transactionId ? ` · TID ${o.transactionId}` : ''}
+              </Text>
 
               {open === o.id && (
                 <View style={{ gap: 6, marginTop: 8 }}>
@@ -105,6 +117,16 @@ export default function AdminOrders() {
                   <Text style={styles.muted}>
                     Subtotal {money(o.subtotal)}{o.discount ? ` • Discount ${money(o.discount)}` : ''} • Delivery {o.deliveryFee ? money(o.deliveryFee) : 'Free'}
                   </Text>
+                  {o.paymentStatus === 'Awaiting Verification' && (
+                    <View style={{ flexDirection: 'row', gap: 8, marginTop: 4 }}>
+                      <Pressable style={styles.contact} onPress={() => pay(o, 'Paid')}>
+                        <Text style={styles.contactText}>Mark paid</Text>
+                      </Pressable>
+                      <Pressable style={styles.contact} onPress={() => pay(o, 'Rejected')}>
+                        <Text style={styles.contactText}>Reject payment</Text>
+                      </Pressable>
+                    </View>
+                  )}
                   <Text style={[styles.muted, { marginTop: 6 }]}>Change status:</Text>
                   <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
                     {['Pending', 'Shipped', 'Delivered', 'Cancelled'].map((s) => (

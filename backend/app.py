@@ -9,7 +9,7 @@ from werkzeug.exceptions import HTTPException
 
 from config import Config
 from extensions import init_db, jwt
-from routes import auth, orders, products, store
+from routes import auth, orders, products, settings, store
 from utils import ApiError
 
 
@@ -21,7 +21,7 @@ def create_app(config_class=Config):
     jwt.init_app(app)
     init_db(app)
 
-    for module in (auth, products, orders, store):
+    for module in (auth, products, orders, settings, store):
         app.register_blueprint(module.bp)
 
     register_error_handlers(app)
