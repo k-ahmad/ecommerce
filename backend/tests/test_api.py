@@ -232,6 +232,49 @@ def test_manual_payment_methods(client):
     assert done["paymentStatus"] == "Paid"
 
 
+def test_push_notifications(client, monkeypatch):
+    import push
+    sent = []
+    monkeypatch.setattr(push, "post_messages", lambda messages: sent.extend(messages))
+
+    admin = login(client, *ADMIN)
+    h = register(client)
+    p = first_product(client, category="Electronics")
+
+    assert client.post("/api/push/register", headers=h, json={"token": "bad"}).status_code == 400
+    assert client.post("/api/push/register", headers=admin, json={"token": "ExponentPushToken[admin1]"}).status_code == 200
+    assert client.post("/api/push/register", headers=h, json={"token": "ExponentPushToken[cust1]"}).status_code == 200
+    # Registering the same token again must not create a duplicate
+    client.post("/api/push/register", headers=h, json={"token": "ExponentPushToken[cust1]"})
+
+    order = client.post("/api/orders", headers=h, json={
+        "customer": CUSTOMER, "items": [{"productId": p["id"], "quantity": 1}]}).json["data"]
+    assert [m["to"] for m in sent] == ["ExponentPushToken[admin1]"]  # only the admin hears about a new order
+    assert sent[0]["title"] == "New order"
+
+    sent.clear()
+    client.put(f"/api/admin/orders/{order['id']}/status", headers=admin, json={"status": "Shipped"})
+    assert [m["to"] for m in sent] == ["ExponentPushToken[cust1]"]
+    assert "Shipped" in sent[0]["title"]
+
+    sent.clear()
+    client.post("/api/contact", json={"name": "Ali", "email": "a@b.com", "message": "Hello there"})
+    assert [m["to"] for m in sent] == ["ExponentPushToken[admin1]"]
+
+    # A failing push service must never break the request
+    def boom(messages):
+        raise OSError("network down")
+    monkeypatch.setattr(push, "post_messages", boom)
+    r = client.put(f"/api/admin/orders/{order['id']}/status", headers=admin, json={"status": "Delivered"})
+    assert r.status_code == 200
+
+    client.delete("/api/push/register", headers=h, json={"token": "ExponentPushToken[cust1]"})
+    sent.clear()
+    monkeypatch.setattr(push, "post_messages", lambda messages: sent.extend(messages))
+    client.post("/api/orders", headers=h, json={"customer": CUSTOMER, "items": [{"productId": p["id"], "quantity": 1}]})
+    assert [m["to"] for m in sent] == ["ExponentPushToken[admin1]"]
+
+
 def test_order_uses_server_price_and_reduces_stock(client):
     h = register(client)
     p = first_product(client, category="Electronics")

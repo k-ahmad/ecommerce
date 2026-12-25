@@ -2,6 +2,7 @@ import React, { createContext, useCallback, useContext, useEffect, useState } fr
 import {
   api, clearSession, loadSession, saveSession, saveUser, setUnauthorizedHandler, User,
 } from '@/lib/api';
+import { disablePush, enablePush } from '@/lib/push';
 
 type AuthState = {
   user: User | null;
@@ -19,6 +20,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [ready, setReady] = useState(false);
 
   const logout = useCallback(async () => {
+    await disablePush();
     await clearSession();
     setUser(null);
   }, []);
@@ -46,6 +48,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     return () => setUnauthorizedHandler(null);
   }, [logout]);
+
+  // Register this phone for notifications whenever someone is logged in
+  useEffect(() => {
+    if (user?.id) enablePush();
+  }, [user?.id]);
 
   const login = useCallback(async (email: string, password: string) => {
     const { data } = await api<{ token: string; user: User }>('/auth/login', {

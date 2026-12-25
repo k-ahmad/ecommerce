@@ -50,6 +50,8 @@ def create_indexes(db):
     db.products.create_index([("category", ASCENDING)])
     db.orders.create_index([("user_id", ASCENDING)])
     db.order_requests.create_index([("order_id", ASCENDING)])
+    db.push_tokens.create_index([("token", ASCENDING)], unique=True)
+    db.push_tokens.create_index([("user_id", ASCENDING)])
     db.reviews.create_index(
         [("product_id", ASCENDING), ("user_id", ASCENDING)], unique=True
     )

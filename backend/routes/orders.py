@@ -8,6 +8,7 @@ from pymongo import DESCENDING
 from pymongo.errors import DuplicateKeyError
 
 from extensions import get_db
+from push import notify
 from routes.settings import COD, load_methods, ready
 from utils import (
     ApiError, admin_required, get_json, login_required, now, ok,
@@ -324,6 +325,12 @@ def place_order(user):
         restore_stock(reserved)
         raise
 
+    notify(
+        "New order",
+        f"{order['customer']['name']} placed an order of Rs. {int(order['total']):,} ({order['paymentMethod']})",
+        role="admin",
+        data={"to": "/admin/orders"},
+    )
     return ok(serialize(order), 201)
 
 
@@ -384,6 +391,13 @@ def set_status(order, new_status):
         db.orders.update_one({"_id": updated["_id"]}, {"$set": {"paymentStatus": "Paid"}})
         updated["paymentStatus"] = "Paid"
 
+    notify(
+        f"Order {new_status}",
+        f"Your order #{str(updated['_id'])[-6:].upper()} is now {new_status}.",
+        user_id=updated["user_id"],
+        data={"to": f"/orders/{updated['_id']}"},
+    )
+
     return updated
 
 
@@ -416,6 +430,12 @@ def update_payment_status(admin, order_id):
         {"_id": order["_id"]},
         {"$set": {"paymentStatus": status, "updated_at": now()}},
         return_document=True,
+    )
+    notify(
+        "Payment update",
+        f"Payment for order #{str(updated['_id'])[-6:].upper()}: {status}.",
+        user_id=updated["user_id"],
+        data={"to": f"/orders/{updated['_id']}"},
     )
     return ok(serialize(updated))
 
@@ -492,6 +512,12 @@ def create_request(user, order_id):
     }
     result = db.order_requests.insert_one(request_doc)
     request_doc["_id"] = result.inserted_id
+    notify(
+        f"New {kind.lower()} request",
+        f"{user.get('name', 'A customer')}: {message[:80]}",
+        role="admin",
+        data={"to": "/admin/requests"},
+    )
     return ok(serialize(request_doc), 201)
 
 
@@ -551,4 +577,11 @@ def update_request(admin, request_id):
     )
     if not updated:
         raise ApiError("Request not found.", 404)
+
+    notify(
+        f"Your {updated['type'].lower()} request",
+        updated.get("reply") or f"Status: {updated['status']}",
+        user_id=updated["user_id"],
+        data={"to": f"/orders/{updated['order_id']}"},
+    )
     return ok(serialize(updated))

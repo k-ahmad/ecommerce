@@ -5,6 +5,7 @@ from pymongo import DESCENDING
 from pymongo.errors import DuplicateKeyError
 
 from extensions import get_db
+from push import notify, valid_token
 from utils import (
     ApiError, admin_required, clean_email, get_json, login_required, now, ok,
     public_user, require_fields, serialize, to_number, to_object_id,
@@ -125,6 +126,7 @@ def contact():
         "created_at": now(),
     }
     get_db().contact_messages.insert_one(message)
+    notify("New message", f"{message['name']}: {message['message'][:80]}", role="admin", data={"to": "/admin/messages"})
     return ok(message="Thank you! Your message has been sent.", status=201)
 
 
@@ -210,3 +212,28 @@ def stats(admin):
         "unreadMessages": db.contact_messages.count_documents({"read": False}),
         "openRequests": db.order_requests.count_documents({"status": {"$in": ["Open", "In Progress"]}}),
     })
+
+
+# ---------------- PUSH TOKENS ----------------
+
+@bp.post("/push/register")
+@login_required
+def register_push_token(user):
+    token = get_json().get("token")
+    if not valid_token(token):
+        raise ApiError("Invalid push token.", 400)
+
+    get_db().push_tokens.update_one(
+        {"token": token},
+        {"$set": {"user_id": user["_id"], "role": user.get("role", "customer"), "updated_at": now()}},
+        upsert=True,
+    )
+    return ok(message="Notifications enabled.")
+
+
+@bp.delete("/push/register")
+@login_required
+def unregister_push_token(user):
+    token = get_json().get("token")
+    get_db().push_tokens.delete_one({"token": token, "user_id": user["_id"]})
+    return ok(message="Notifications disabled.")

@@ -1,6 +1,7 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { View } from 'react-native';
-import { Stack } from 'expo-router';
+import { Stack, useRouter } from 'expo-router';
+import * as Notifications from 'expo-notifications';
 import { StatusBar } from 'expo-status-bar';
 import { AuthProvider, useAuth } from '@/context/AuthContext';
 import { ToastProvider } from '@/context/ToastContext';
@@ -11,6 +12,14 @@ import { colors } from '@/constants/theme';
 
 function Gate() {
   const { ready } = useAuth();
+  const router = useRouter();
+  const lastResponse = Notifications.useLastNotificationResponse();
+
+  // Open the right screen when a notification is tapped
+  useEffect(() => {
+    const to = lastResponse?.notification.request.content.data?.to;
+    if (ready && typeof to === 'string') router.push(to as any);
+  }, [ready, lastResponse]);
 
   if (!ready) {
     return (
